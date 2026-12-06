@@ -5,7 +5,7 @@
    se rafraîchissent toutes seules quand le réseau est disponible. */
 "use strict";
 
-var CACHE_VERSION = "peche-v20";
+var CACHE_VERSION = "peche-v21";
 var SHELL_CACHE = CACHE_VERSION + "-shell";
 var RUNTIME_CACHE = CACHE_VERSION + "-runtime";
 
@@ -49,6 +49,7 @@ var SHELL_FILES = [
   "vendor/leaflet/leaflet.js",
   "vendor/leaflet/leaflet.css",
   "guides.js",
+  "bathy-v31.js",
   "contour.svg",
   "fonts/bitter.woff",
   "fonts/dmsans.woff",

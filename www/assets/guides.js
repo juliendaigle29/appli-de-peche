@@ -651,7 +651,7 @@ function openConso() {
   var mk = consoMonthKey();
   var opts = CONSO_GROUPS.filter(function (g) { return g.lim > 0; }).map(function (g) { return '<option value="' + esc(g.g) + '">' + esc(g.g) + "</option>"; }).join("");
   var free = CONSO_GROUPS.filter(function (g) { return g.lim === 0; }).map(function (g) { return esc(g.g); }).join(", ");
-  openPage("Manger le poisson",
+  openPage("Limite de consommation",
     '<div class="wrap">' +
     '<div class="card"><h2>Le repas, c\'est ' + CONSO_MEAL_G + ' g</h2><p class="small" style="margin:2px 0 0;">Poids avant cuisson. Les limites ci-dessous sont les recommandations générales du gouvernement du Québec (mercure), pour une consommation fréquente et régulière.</p></div>' +
     '<div class="card"><h3>4 repas par mois</h3><p style="margin:4px 0 0;">Barbotte, crapet, esturgeon, lotte, meunier, perchaude.</p>' +
