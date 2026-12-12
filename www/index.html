@@ -142,26 +142,27 @@
       .leaflet-popup-content{font-family:'DM Sans',sans-serif;font-size:15px;}
       .leaflet-popup-content button{width:100%;min-height:44px;margin-top:6px;border:none;border-radius:9px;background:var(--eau);color:#fff;font-weight:700;font-size:15px;}
       .leaflet-popup-content button.alt{background:var(--accent);}
-      /* ---------- légende de la carte (v21) ---------- */
-      .leaflet-control.map-legend{background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:5px 6px;font-size:13px;font-weight:600;color:var(--text);max-width:238px;}
-      .map-legend-btn{background:none;border:none;font:inherit;font-weight:700;color:var(--text);padding:4px 6px;cursor:pointer;}
-      .map-legend-body{display:none;margin-top:2px;}
+      /* ---------- légende de la carte (v21, déplacée sous la carte
+         le 2026-12-11 à la demande de Julien : sur la carte, les 21
+         lignes débordaient de l'écran ; sous la carte, la liste défile
+         vers le bas dans son cadre) ---------- */
+      .map-legend{flex:none;margin:8px 12px 0;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:2px 6px;font-size:14px;font-weight:600;color:var(--text);}
+      .map-legend-btn{background:none;border:none;font:inherit;font-weight:700;color:var(--text);padding:8px 6px;cursor:pointer;width:100%;text-align:left;}
+      .map-legend-body{display:none;margin-top:2px;max-height:34vh;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:6px;}
       .map-legend.open .map-legend-body{display:block;}
-      .map-legend-body div{display:flex;align-items:center;gap:8px;padding:2px 6px;white-space:nowrap;cursor:pointer;}
+      .map-legend-body div{display:flex;align-items:center;gap:8px;padding:7px 6px;white-space:nowrap;cursor:pointer;}
       .map-legend-body div.off{opacity:.45;}
       .map-legend-body div.off i{filter:grayscale(.8);}
-      .map-legend-body div.sub{padding:1px 6px 1px 26px;font-size:11px;font-weight:500;gap:6px;}
+      .map-legend-body div.sub{padding:5px 6px 5px 26px;font-size:12px;font-weight:500;gap:6px;}
       .map-legend-body div.sub i{width:10px;height:10px;}
-      /* ---------- panneau Outils sur la carte (v41) : tous les boutons
-         de la carte regroupés dans un seul panneau repliable, en bas à
-         gauche de la carte (zoom en haut à gauche, légende en haut à
-         droite). Même style que la légende. ---------- */
-      .leaflet-control.map-tools-ctl{background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:var(--shadow);padding:5px 6px;max-width:250px;}
-      .map-tools-ctl .map-tools-body{display:none;margin-top:2px;}
-      .map-tools-ctl.open .map-tools-body{display:block;}
-      .map-tools-ctl .map-tools-body .btn{display:block;width:100%;margin:3px 0;text-align:left;}
-      .map-tools-ctl .map-tools-body label{display:flex;align-items:center;gap:6px;padding:4px 6px;}
-      .map-tools-ctl .map-tools-body select{flex:1;min-width:0;}
+      /* ---------- panneau Outils (v41, déplacé sous la carte le
+         2026-12-11 à la demande de Julien, comme la légende : barre
+         repliable sous la carte, liste défilante vers le bas) ---------- */
+      .map-tools-bar .map-tools-body{display:none;margin-top:2px;max-height:34vh;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:6px;}
+      .map-tools-bar.open .map-tools-body{display:block;}
+      .map-tools-bar .map-tools-body .btn{display:block;width:100%;margin:3px 0;text-align:left;}
+      .map-tools-bar .map-tools-body label{display:flex;align-items:center;gap:6px;padding:4px 6px;}
+      .map-tools-bar .map-tools-body select{flex:1;min-width:0;}
       .map-legend-body i{width:12px;height:12px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4);flex:none;}
       /* ---------- feuilles & fiches ---------- */
       .overlay{position:fixed;inset:0;z-index:800;background:rgba(8,20,16,.55);display:none;align-items:flex-end;justify-content:center;}
@@ -340,6 +341,71 @@
       <div class="map-banner" id="mapBanner">Hors ligne — la carte montre les zones déjà visitées. La liste et la recherche ci-dessous fonctionnent sans connexion.</div>
       <div id="mapZone"></div>
       <div id="map"></div>
+      <!-- Panneau Outils sous la carte (2026-12-11) : boutons de la carte
+           regroupés, liste défilante vers le bas. -->
+      <div id="mapTools" class="map-legend map-tools-bar">
+        <button type="button" class="map-legend-btn" onclick="this.parentNode.classList.toggle('open')">🛠️ Outils ▾</button>
+        <div class="map-tools-body">
+          <button class="btn btn-ghost" id="locateBtn" onclick="locateMe()">📍 Ma position</button>
+          <button class="btn btn-ghost" id="roadsBtn" onclick="toggleRoads()">🛣 Routes affichées</button>
+          <button class="btn btn-ghost" id="wadeBtn" onclick="toggleWade()">🥾 Pêche à gué</button>
+          <button class="btn btn-ghost" id="iceBtn" onclick="toggleIce()">❄️ Pêche sur glace</button>
+          <button class="btn btn-ghost" id="pourvBtn" onclick="togglePourvoiries()">🏕 Pourvoiries affichées</button>
+          <button class="btn btn-ghost" id="riverBtn" onclick="toggleRivers()">〰️ Rivières affichées</button>
+          <button class="btn btn-ghost" id="nordBtn" onclick="toggleRoutesNord()">🛣 Routes du Nord affichées</button>
+          <button class="btn btn-ghost" id="dlBtn" onclick="openDlPanel()">⬇ Carte hors ligne</button>
+          <label class="small" style="display:flex;align-items:center;gap:6px;padding:4px 6px;">Région
+            <select id="regionSel" class="finput" style="flex:1;min-width:0;min-height:40px;padding:4px 8px;" onchange="setMapRegion(this.value)" aria-label="Filtrer la carte par région">
+              <option value="">Toutes les régions</option>
+              <option>Abitibi-Témiscamingue</option>
+              <option>Bas-Saint-Laurent</option>
+              <option>Capitale-Nationale</option>
+              <option>Centre-du-Québec</option>
+              <option>Chaudière-Appalaches</option>
+              <option>Côte-Nord</option>
+              <option>Estrie</option>
+              <option>Gaspésie–Îles-de-la-Madeleine</option>
+              <option>Lanaudière</option>
+              <option>Laurentides</option>
+              <option>Laval</option>
+              <option>Mauricie</option>
+              <option>Montréal</option>
+              <option>Montérégie</option>
+              <option>Nord-du-Québec</option>
+              <option>Outaouais</option>
+              <option>Saguenay–Lac-Saint-Jean</option>
+            </select>
+          </label>
+        </div>
+      </div>
+      <!-- Légende sous la carte (2026-12-11) : chaque ligne est un
+           interrupteur de couche ; la liste défile vers le bas. -->
+      <div id="mapLegend" class="map-legend">
+        <button type="button" class="map-legend-btn" onclick="this.parentNode.classList.toggle('open')">ⓘ Légende ▾</button>
+        <div class="map-legend-body">
+          <div data-layer="spots" onclick="toggleLegendLayer('spots')"><i style="background:#e86a17"></i>Plan d'eau</div>
+          <div data-layer="launch-yes" onclick="toggleLegendLayer('launch-yes')"><i style="background:#1565c0"></i>Mise à l'eau publique</div>
+          <div data-layer="launch-private" onclick="toggleLegendLayer('launch-private')"><i style="background:#d81b60"></i>Mise à l'eau privée</div>
+          <div data-layer="launch-customers" onclick="toggleLegendLayer('launch-customers')"><i style="background:#8e24aa"></i>Mise à l'eau, clients seulement</div>
+          <div data-layer="launch-destination" onclick="toggleLegendLayer('launch-destination')"><i style="background:#00897b"></i>Mise à l'eau, destination seulement</div>
+          <div data-layer="launch-na" onclick="toggleLegendLayer('launch-na')"><i style="background:#78909c"></i>Mise à l'eau, accès non indiqué</div>
+          <div data-layer="coins" onclick="toggleLegendLayer('coins')"><i style="background:#0e9f6e"></i>Mon coin</div>
+          <div data-layer="catches" onclick="toggleLegendLayer('catches')"><i style="background:#ffd23f"></i>Prise</div>
+          <div data-layer="position" onclick="toggleLegendLayer('position')"><i style="background:#2273e6"></i>Ma position</div>
+          <div data-layer="pourv" onclick="toggleLegendLayer('pourv')"><i style="background:#c62828"></i>Pourvoirie</div>
+          <div data-layer="rivers" onclick="toggleLegendLayer('rivers')"><i style="background:#1e88e5;border-radius:2px;height:4px"></i>Rivière (tracé)</div>
+          <div class="sub" data-layer="rivers-rapids" onclick="toggleLegendLayer('rivers-rapids')"><i style="background:#ff8f00"></i>Rapide</div>
+          <div class="sub" data-layer="rivers-falls" onclick="toggleLegendLayer('rivers-falls')"><i style="background:#6a1b9a"></i>Chute</div>
+          <div class="sub" data-layer="rivers-confs" onclick="toggleLegendLayer('rivers-confs')"><i style="background:#64b5f6"></i>Confluent</div>
+          <div class="sub" data-layer="rivers-bridges" onclick="toggleLegendLayer('rivers-bridges')"><i style="background:#5d4037"></i>Pont de rivière</div>
+          <div data-layer="nord" onclick="toggleLegendLayer('nord')"><i style="background:#795548;border-radius:2px;height:4px"></i>Routes du Nord</div>
+          <div class="sub" data-layer="nord-bridges" onclick="toggleLegendLayer('nord-bridges')"><i style="background:#ff7043"></i>Pont du Nord</div>
+          <div class="sub" data-layer="nord-halts" onclick="toggleLegendLayer('nord-halts')"><i style="background:#5c6bc0"></i>Halte</div>
+          <div class="sub" data-layer="nord-fuel" onclick="toggleLegendLayer('nord-fuel')"><i style="background:#2e7d32"></i>Essence</div>
+          <div class="sub" data-layer="nord-spots" onclick="toggleLegendLayer('nord-spots')"><i style="background:#f9a825"></i>Spot du Nord</div>
+          <div data-layer="bathy" onclick="toggleLegendLayer('bathy')"><i style="background:#00acc1;border-radius:2px;height:4px"></i>Ligne de profondeur</div>
+        </div>
+      </div>
       <div class="wrap">
         <div class="btn-row" style="margin-top:12px;">
           <button class="btn btn-ghost" id="listToggle" onclick="toggleSpotList()">Voir la liste des plans d'eau</button>
@@ -5101,91 +5167,13 @@ const SALMON_RIVERS = new Set([73,74,75,79,140,2214,2232,2273,2276,2308,2311,232
           drawPourvoiries();
           drawRivers();
           drawRoutesNord();
-          // Légende de la carte (v35) : explique TOUTES les couleurs de
-          // points — plans d'eau, mises à l'eau par accès, coins, prises,
-          // position. Repliée par défaut (bouton « Légende »), un tap l'ouvre.
-          // Chaque ligne est un interrupteur : toucher une ligne masque ou
-          // réaffiche sa couche, pour décharger la carte.
-          const legend = L.control({ position: "topright" });
-          legend.onAdd = function(){
-            const div = L.DomUtil.create("div", "map-legend");
-            div.innerHTML =
-              `<button type="button" class="map-legend-btn" onclick="this.parentNode.classList.toggle('open')">ⓘ Légende</button>` +
-              `<div class="map-legend-body">` +
-              `<div data-layer="spots" onclick="toggleLegendLayer('spots')"><i style="background:#e86a17"></i>Plan d'eau</div>` +
-              `<div data-layer="launch-yes" onclick="toggleLegendLayer('launch-yes')"><i style="background:#1565c0"></i>Mise à l'eau publique</div>` +
-              `<div data-layer="launch-private" onclick="toggleLegendLayer('launch-private')"><i style="background:#d81b60"></i>Mise à l'eau privée</div>` +
-              `<div data-layer="launch-customers" onclick="toggleLegendLayer('launch-customers')"><i style="background:#8e24aa"></i>Mise à l'eau, clients seulement</div>` +
-              `<div data-layer="launch-destination" onclick="toggleLegendLayer('launch-destination')"><i style="background:#00897b"></i>Mise à l'eau, destination seulement</div>` +
-              `<div data-layer="launch-na" onclick="toggleLegendLayer('launch-na')"><i style="background:#78909c"></i>Mise à l'eau, accès non indiqué</div>` +
-              `<div data-layer="coins" onclick="toggleLegendLayer('coins')"><i style="background:#0e9f6e"></i>Mon coin</div>` +
-              `<div data-layer="catches" onclick="toggleLegendLayer('catches')"><i style="background:#ffd23f"></i>Prise</div>` +
-              `<div data-layer="position" onclick="toggleLegendLayer('position')"><i style="background:#2273e6"></i>Ma position</div>` +
-              `<div data-layer="pourv" onclick="toggleLegendLayer('pourv')"><i style="background:#c62828"></i>Pourvoirie</div>` +
-              `<div data-layer="rivers" onclick="toggleLegendLayer('rivers')"><i style="background:#1e88e5;border-radius:2px;height:4px"></i>Rivière (tracé)</div>` +
-              `<div class="sub" data-layer="rivers-rapids" onclick="toggleLegendLayer('rivers-rapids')"><i style="background:#ff8f00"></i>Rapide</div>` +
-              `<div class="sub" data-layer="rivers-falls" onclick="toggleLegendLayer('rivers-falls')"><i style="background:#6a1b9a"></i>Chute</div>` +
-              `<div class="sub" data-layer="rivers-confs" onclick="toggleLegendLayer('rivers-confs')"><i style="background:#64b5f6"></i>Confluent</div>` +
-              `<div class="sub" data-layer="rivers-bridges" onclick="toggleLegendLayer('rivers-bridges')"><i style="background:#5d4037"></i>Pont de rivière</div>` +
-              `<div data-layer="nord" onclick="toggleLegendLayer('nord')"><i style="background:#795548;border-radius:2px;height:4px"></i>Routes du Nord</div>` +
-              `<div class="sub" data-layer="nord-bridges" onclick="toggleLegendLayer('nord-bridges')"><i style="background:#ff7043"></i>Pont du Nord</div>` +
-              `<div class="sub" data-layer="nord-halts" onclick="toggleLegendLayer('nord-halts')"><i style="background:#5c6bc0"></i>Halte</div>` +
-              `<div class="sub" data-layer="nord-fuel" onclick="toggleLegendLayer('nord-fuel')"><i style="background:#2e7d32"></i>Essence</div>` +
-              `<div class="sub" data-layer="nord-spots" onclick="toggleLegendLayer('nord-spots')"><i style="background:#f9a825"></i>Spot du Nord</div>` +
-              `<div data-layer="bathy" onclick="toggleLegendLayer('bathy')"><i style="background:#00acc1;border-radius:2px;height:4px"></i>Ligne de profondeur</div>` +
-              `</div>`;
-            L.DomEvent.disableClickPropagation(div);
-            L.DomEvent.disableScrollPropagation(div);
-            return div;
-          };
-          legend.addTo(map);
-          // Panneau « Outils » (v41) : tous les boutons de la carte sont
-          // regroupés ici, en bas à gauche de la carte, au lieu d'être
-          // éparpillés sous la carte. Replié par défaut, comme la légende.
+          // Légende de la carte : déplacée sous la carte le 2026-12-11
+          // (HTML statique #mapLegend, liste défilante) — sur la carte,
+          // les 21 lignes débordaient de l'écran du téléphone.
+          // Panneau « Outils » : déplacé sous la carte le 2026-12-11
+          // (HTML statique #mapTools, liste défilante), comme la légende.
           // Les boutons gardent leurs id : les bascules existantes
           // (toggleRivers, toggleWade, ...) continuent de les mettre à jour.
-          const tools = L.control({ position: "bottomleft" });
-          tools.onAdd = function(){
-            const div = L.DomUtil.create("div", "map-tools-ctl");
-            div.innerHTML =
-              `<button type="button" class="map-legend-btn" onclick="this.parentNode.classList.toggle('open')">🛠️ Outils</button>` +
-              `<div class="map-tools-body">` +
-              `<button class="btn btn-ghost" id="locateBtn" onclick="locateMe()">📍 Ma position</button>` +
-              `<button class="btn btn-ghost" id="roadsBtn" onclick="toggleRoads()">🛣 Routes affichées</button>` +
-              `<button class="btn btn-ghost" id="wadeBtn" onclick="toggleWade()">🥾 Pêche à gué</button>` +
-              `<button class="btn btn-ghost" id="iceBtn" onclick="toggleIce()">❄️ Pêche sur glace</button>` +
-              `<button class="btn btn-ghost" id="pourvBtn" onclick="togglePourvoiries()">🏕 Pourvoiries affichées</button>` +
-              `<button class="btn btn-ghost" id="riverBtn" onclick="toggleRivers()">〰️ Rivières affichées</button>` +
-              `<button class="btn btn-ghost" id="nordBtn" onclick="toggleRoutesNord()">🛣 Routes du Nord affichées</button>` +
-              `<button class="btn btn-ghost" id="dlBtn" onclick="openDlPanel()">⬇ Carte hors ligne</button>` +
-              `<label class="small" style="display:flex;align-items:center;gap:6px;padding:4px 6px;">Région
-                <select id="regionSel" class="finput" style="flex:1;min-width:0;min-height:40px;padding:4px 8px;" onchange="setMapRegion(this.value)" aria-label="Filtrer la carte par région">
-                  <option value="">Toutes les régions</option>
-                  <option>Abitibi-Témiscamingue</option>
-                  <option>Bas-Saint-Laurent</option>
-                  <option>Capitale-Nationale</option>
-                  <option>Centre-du-Québec</option>
-                  <option>Chaudière-Appalaches</option>
-                  <option>Côte-Nord</option>
-                  <option>Estrie</option>
-                  <option>Gaspésie–Îles-de-la-Madeleine</option>
-                  <option>Lanaudière</option>
-                  <option>Laurentides</option>
-                  <option>Laval</option>
-                  <option>Mauricie</option>
-                  <option>Montréal</option>
-                  <option>Montérégie</option>
-                  <option>Nord-du-Québec</option>
-                  <option>Outaouais</option>
-                  <option>Saguenay–Lac-Saint-Jean</option>
-                </select>
-              </label>` +
-              `</div>`;
-            L.DomEvent.disableClickPropagation(div);
-            L.DomEvent.disableScrollPropagation(div);
-            return div;
-          };
-          tools.addTo(map);
           map.on("zoomend", () => { updateDotSize(); updateLaunchSize(); drawMarkers(); });
           map.on("moveend", drawMarkers);
           map.on("click", ev => {
@@ -7008,7 +6996,7 @@ ${c.river === "Rivière Rupert" ? `<div class="card alert-card"><h3>⚠ Sécurit
       // desinscrit les service workers, puis recharge la page une seule
       // fois. Les donnees enregistrees (prises, leurres, reglages) ne
       // sont pas touchees.
-      var APP_VERSION = 23;
+      var APP_VERSION = 24;
       (function () {
         try {
           fetch("assets/version.json?t=" + Date.now(), { cache: "no-store" })
