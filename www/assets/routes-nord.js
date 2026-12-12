@@ -1,30 +1,32 @@
 var ROUTES_NORD = {
- "version": "v38-fusion",
- "date": "2026-12-08",
+ "version": "v44",
+ "date": "2026-12-11",
  "sources": [
   "routes-nord.js (base : tracé OSRM réel, 14 croisements, 46 haltes, 8 spots)",
   "routes-nord-v38.json (v38-routes-nord : 58 arrêts km par km, 8 pourvoiries, règles)",
-  "Catalogue de l'appli (CATALOG, 63 691 plans d'eau) et POURVOIRIES (496 entrées, pourvoiries-v31.js)",
-  "Jeu « Poissons du Québec » v0.5 (espèces désignées, rivières à saumon)"
+  "Catalogue de l'appli (CATALOG, 63 691 plans d'eau) et POURVOIRIES (501 entrées)",
+  "Jeu « Poissons du Québec » v0.6 (espèces désignées, rivières à saumon)",
+  "Document « Pêche du bord : route Billy-Diamond et Transtaïga » v1.0 (2026-12-11) — 32 points, 26 plans d’eau, 76 observations ; consignes d’application du document respectées"
  ],
  "rules": [
   "Non-résidents : nord du 52e parallèle, la pêche exige une pourvoirie (règle 2026, à revérifier chaque année).",
   "Territoire cri (CBJNQ) : guide obligatoire autour des communautés cries, respecter les panneaux et les lignes de trappe.",
   "Zones et limites de pêche 2026 (peche.faune.gouv.qc.ca) : à revérifier chaque année.",
-  "Prix et horaires d'essence : données anciennes (2005–2013) — toujours affichés « à confirmer », jamais comme actuels.",
+  "Prix d'essence datés (sept.-oct. 2025) : relais km 381 ≈ 1,85 $/L (24 h/24) ; Radisson et Chisasibi ≈ 1,90 $/L ; Pourvoirie Mirage (km 358, Transtaïga) > 2,50 $/L, 7 h 30–20 h. Distances sans essence : Matagami→km 381 : 381 km ; km 381→Mirage : 521 km ; Mirage→Brisay aller-retour : 448 km ; Mirage→Caniapiscau aller-retour : 616 km — prévoir des bidons pour les deux bouts.",
   "« * » = source non vérifiée (espèces). « (À confirmer) » = donnée incertaine — jamais affichée comme ouverte ou actuelle.",
-  "Aucune coordonnée, espèce, prix ou fosse inventée : les coordonnées sans source sont interpolées au km le long du tracé OSRM (± ~350 m) et marquées comme telles."
+  "Aucune coordonnée, espèce, prix ou fosse inventée : les coordonnées sans source sont interpolées au km le long du tracé OSRM (± ~350 m) et marquées comme telles.",
+  "Zones 22 nord et sud (règlement 2026, à revérifier auprès du MFFP) : les espèces non listées sont visées par « Autres espèces : pêche interdite », notamment le grand corégone, le cisco de lac, l’esturgeon jaune, les meuniers, la lotte et le ménomini rond. Une espèce documentée dans une fiche n’est pas forcément pêchable. Cette règle ne s’applique pas à la zone 17 (Matagami, Waswanipi, Olga, Goéland)."
  ],
  "roads": [
   {
    "id": "billy-diamond",
    "name": "Route Billy-Diamond",
    "lengthKm": 620,
-   "surface": "Asphalte — entièrement pavée selon Wikivoyage (2024) ; des guides récents signalent des sections dégradées ou en gravier au nord du km 381, à vérifier sur Québec 511 avant de partir.",
+   "surface": "Asphaltée sur toute la longueur (620 km). En réfection lourde 2025-2027 (phase II, km 380-620) : surface neuve par endroits, bosses et déviations possibles — vérifier Québec 511 / SDBJ avant de partir.",
    "description": "Ancienne route de la Baie-James, renommée en 2020 en l'honneur de Billy Diamond, grand chef cri. Relie Matagami (km 0) à Radisson (km 620), dans le prolongement de la route 109. Aucun village entre Matagami et Radisson, hormis des campements cris ; un seul relais avec essence (km 381). Kiosque d'enregistrement obligatoire au km 6. Zones de pêche traversées : 16 (km 0 à ~5), 17 (~5 à ~65), 22 sud (~65 à ~342), 22 nord (~342 à 620). Saison zone 22 : 1er juin au 7 septembre pour doré jaune, brochet, omble de fontaine, ouananiche, touladi et perchaude ; zone 17 : doré et brochet du 22 mai 2026 au 31 mars 2027, ombles et touladi du 24 avril au 7 septembre.",
-   "fuel": "Essence à Matagami (km 0), au relais routier du km 381 (seule station sur la route) et à Radisson (km 617). Aucune autre station sur 620 km — faire le plein avant de partir et prévoir une réserve.",
-   "cell": "Aucun réseau cellulaire sur la quasi-totalité du parcours entre Matagami et Radisson. Téléphones d'urgence en bordure de route (km 201, 247, 301, 444, 504). Wi-Fi public au relais du km 381.",
-   "emergency": "Kiosque d'enregistrement au km 6 (inscription obligatoire). Téléphones d'urgence aux km 201, 247, 301, 444 et 504. Secours les plus proches : Matagami (sud) ou Radisson / Chisasibi (nord). Québec 511 pour l'état des routes.",
+   "fuel": "Essence à Matagami (km 0), au relais routier du km 381 (seule station sur la route, ≈ 1,85 $/L, 24 h/24, sept.-oct. 2025) et à Radisson (km 617, ≈ 1,90 $/L, sept.-oct. 2025). Aucune autre station sur 620 km — faire le plein avant de partir et prévoir une réserve. Matagami→km 381 : 381 km sans essence.",
+   "cell": "Aucun réseau cellulaire sur la quasi-totalité du parcours entre Matagami et Radisson. Téléphones d'urgence en bordure de route (km 135, 201, 247, 301, 444, 504 ; fonctionnement non vérifié récemment). Wi-Fi public au relais du km 381. Depuis 2025, Rogers Satellite (texto par satellite, dont texto-911) annonce couvrir le secteur — textos seulement, pas d'appels vocaux ; NON vérifié sur cette route : ne pas compter dessus comme seul moyen de secours. Téléphone satellite ou balise recommandé.",
+   "emergency": "Kiosque d'enregistrement au km 6 (inscription obligatoire, 24 h/24, tél. 819 739-4473). Téléphones d'urgence aux km 135, 201, 247, 301, 444 et 504 (fonctionnement non vérifié récemment). Secours les plus proches : Matagami (sud) ou Radisson / Chisasibi (nord). Travaux majeurs jusqu'en oct. 2027 (phase II, km 380-620) : déviations et chaussée cahoteuse possibles. Feux de forêt : vérifier SOPFEU avant de partir l'été (fermeture intermittente ~1 mois en 2023). Fermetures météo hivernales possibles (ex. 8 déc. 2025). Québec 511 pour l'état des routes ; page Travaux de la SDBJ : sdbj.gouv.qc.ca/services-dentretien-routiers/travaux-sur-le-reseau-routier-desservi-par-la-sdbj/.",
    "zones": [
     "16",
     "17",
@@ -880,7 +882,7 @@ var ROUTES_NORD = {
       "Meunier noir*",
       "Meunier rouge*",
       "Perchaude*",
-      "Saumon atlantique"
+      "Saumon atlantique*"
      ],
      "shore": "Halte routière près du pont, côté ouest (voisin du golf de Matagami). Pêche du bord possible près du pont.",
      "pools": [
@@ -892,7 +894,7 @@ var ROUTES_NORD = {
        "source": "Wikivoyage — Route Billy-Diamond (km) ; Catalogue de l'appli (Guide de consommation MELCCFP) ; Poissons du Québec v0.5 (saumon)"
       }
      ],
-     "notes": "Saumon atlantique : rivière à saumon désignée selon le jeu « Poissons du Québec » v0.5 (présence à confirmer).",
+     "notes": "Saumon atlantique : présence à confirmer (la rivière à saumon désignée « Rivière Bell » de l'annexe 6 est celle de la Côte-Nord, pas celle-ci).",
      "source": "Wikivoyage — Route Billy-Diamond (km) ; Catalogue de l'appli (Guide de consommation MELCCFP) ; Poissons du Québec v0.5 (saumon)"
     },
     {
@@ -976,10 +978,10 @@ var ROUTES_NORD = {
       "Grand brochet*",
       "Grand corégone*",
       "Meunier noir*",
-      "Omble de fontaine",
+      "Omble de fontaine*",
       "Touladi*"
      ],
-     "shore": "Halte routière aménagée sur la rive est, face aux rapides Kaumwakweyuch et au pont haubané. Terrain de camping de la rivière Rupert accessible par un chemin vers le nord ; tables de pique-nique au lac Mezières. Mise à l'eau.",
+     "shore": "Halte routière aménagée sur la rive est, face aux rapides Kaumwakweyuch et au pont haubané. Terrain de camping de la rivière Rupert accessible par un chemin vers le nord ; tables de pique-nique au lac Mezières. Mise à l'eau. Espèces au point (F1*, source non vérifiée, récit d'avant la dérivation de la rivière) : omble de fontaine (« moucheté », sous la chute, avant la dérivation) et corégone, espèce non précisée (sous le pont, remis à l'eau). Ne pas présenter le corégone comme grand corégone confirmé, ni l'omble comme prise actuelle au point. Rappel consigne 8 : en zone 22, le grand corégone fait partie des « autres espèces : pêche interdite » — ne pas le présenter comme pêchable.",
      "pools": [
       {
        "name": "Rapides Kaumwakweyuch",
@@ -997,27 +999,18 @@ var ROUTES_NORD = {
       }
      ],
      "notes": "Omble de fontaine : inventaires de terrain du bassin de la Rupert (EIE du projet minier Troilus, IAAC) et Guide de consommation (site Évacuateur de crue). Coordonnées du pont publiées par Wikivoyage ; l'interpolation au km 257 donne un point à ~350 m. Belvédère. Arrêt recommandé. Fosse/rapides au pied du pont.",
-     "source": "Wikivoyage — Route Billy-Diamond (km) ; Catalogue de l'appli (Guide de consommation MELCCFP) ; EIE Troilus (IAAC) ; Camp Louis Jolliet ; bilan Hydro-Québec Eastmain-Sarcelle-Rupert 2016"
+     "source": "Wikivoyage — Route Billy-Diamond (km) ; Catalogue de l'appli (Guide de consommation MELCCFP) ; EIE Troilus (IAAC) ; Camp Louis Jolliet ; bilan Hydro-Québec Eastmain-Sarcelle-Rupert 2016 ; Pêche du bord Baie-James v1.0 (2026-12-11) BD-14 (G1, G3, O1, F1*)"
     },
     {
      "river": "Rivière Pontax III",
      "km": 294,
      "lat": 51.63832,
      "lon": -77.38702,
-     "species": [
-      "Cisco de lac*",
-      "Doré jaune*",
-      "Esturgeon jaune*",
-      "Grand brochet*",
-      "Grand corégone*",
-      "Meunier noir*",
-      "Meunier rouge*",
-      "Omble de fontaine*"
-     ],
-     "shore": "Pêche du bord possible près du pont (aucune halte aménagée).",
+     "species": [],
+     "shore": "Site de pêche (G1, km 294). Pêche du bord possible près du pont (aucune halte aménagée).",
      "pools": [],
-     "notes": "La rivière Pontax est traversée 3 fois par la route (km 294, 307 et 312) — même rivière, trois ponts. Table mandow.ca : Pontax I/II/III aux km 294/301/314 (numérotation et km différents de Wikivoyage 294/307/312) — à confirmer.",
-     "source": "Wikivoyage — Route Billy-Diamond (km) ; Catalogue de l'appli (Guide de consommation MELCCFP)"
+     "notes": "Pontax I, II et III sont trois rivières distinctes (Guide to the James Bay Road, 2008) : Pontax I (km 307) est le cours principal, Pontax II (km 312) l'affluent Enistuwach, Pontax III (km 294) la plus petite des trois, sans nom officiel retrouvé. Aucune espèce documentée pour Pontax III. La numérotation diverge selon les sources (mandow.ca : I/II/III aux km 294/301/314).",
+     "source": "Wikivoyage — Route Billy-Diamond (km) ; Guide to the James Bay Road (G1, 2008) ; Pêche du bord Baie-James v1.0 (2026-12-11) BD-17 (G1)"
     },
     {
      "river": "Rivière Pontax I",
@@ -1026,7 +1019,7 @@ var ROUTES_NORD = {
      "lon": -77.39152,
      "species": [
       "Cisco de lac*",
-      "Doré jaune*",
+      "Doré jaune",
       "Esturgeon jaune*",
       "Grand brochet*",
       "Grand corégone*",
@@ -1036,7 +1029,7 @@ var ROUTES_NORD = {
      ],
      "shore": "Pêche du bord possible près du pont (aucune halte aménagée).",
      "pools": [],
-     "notes": "La rivière Pontax est traversée 3 fois par la route (km 294, 307 et 312) — même rivière, trois ponts. Table mandow.ca : Pontax I/II/III aux km 294/301/314 (numérotation et km différents de Wikivoyage 294/307/312) — à confirmer.",
+     "notes": "Pontax I est le cours principal de la rivière Pontax (fiche catalogue : doré jaune confirmé, étude Hydro-Québec 2004). Pontax II (km 312, affluent Enistuwach) et Pontax III (km 294) sont des rivières distinctes, pas le même cours d'eau (Guide to the James Bay Road, 2008). La numérotation diverge selon les sources (mandow.ca : I/II/III aux km 294/301/314).",
      "source": "Wikivoyage — Route Billy-Diamond (km) ; Catalogue de l'appli (Guide de consommation MELCCFP)"
     },
     {
@@ -1044,20 +1037,11 @@ var ROUTES_NORD = {
      "km": 312,
      "lat": 51.77428,
      "lon": -77.42365,
-     "species": [
-      "Cisco de lac*",
-      "Doré jaune*",
-      "Esturgeon jaune*",
-      "Grand brochet*",
-      "Grand corégone*",
-      "Meunier noir*",
-      "Meunier rouge*",
-      "Omble de fontaine*"
-     ],
+     "species": [],
      "shore": "Pêche du bord possible près du pont (aucune halte aménagée).",
      "pools": [],
-     "notes": "La rivière Pontax est traversée 3 fois par la route (km 294, 307 et 312) — même rivière, trois ponts. Table mandow.ca : Pontax I/II/III aux km 294/301/314 (numérotation et km différents de Wikivoyage 294/307/312) — à confirmer.",
-     "source": "Wikivoyage — Route Billy-Diamond (km) ; Catalogue de l'appli (Guide de consommation MELCCFP)"
+     "notes": "Pontax II est la rivière Enistuwach, affluent de la rivière Pontax — cours d'eau distinct du cours principal (Pontax I, km 307) et de Pontax III (km 294), selon le Guide to the James Bay Road (2008). Aucune espèce documentée pour l'Enistuwach. La numérotation diverge selon les sources (mandow.ca : I/II/III aux km 294/301/314).",
+     "source": "Wikivoyage — Route Billy-Diamond (km) ; Guide to the James Bay Road (G1, 2008)"
     },
     {
      "river": "Rivière Jolicœur",
@@ -1119,26 +1103,26 @@ var ROUTES_NORD = {
      "source": "Wikivoyage — Route Billy-Diamond (km) ; Catalogue de l'appli (Guide de consommation MELCCFP) ; terrespubliquesquebec.com (réservoir)"
     },
     {
-     "river": "Rivière Beaver",
+     "river": "Rivière au Castor Est",
      "km": 552,
      "lat": 53.37239,
      "lon": -77.52676,
      "species": [],
      "shore": "Pêche du bord possible près du pont.",
      "pools": [],
-     "notes": " Coordonnées interpolées par km, ~350 m.",
-     "source": "Dossier v38 (table km par km) ; coordonnées interpolées au km le long du tracé OSRM"
+     "notes": "La rivière au Castor Est croise la route au km 552 (Guide to the James Bay Road, 2008) ; la halte aménagée du km 561 est sur la rivière au Castor principale. Coordonnées interpolées par km, ~350 m.",
+     "source": "Guide to the James Bay Road (G1, 2008) ; coordonnées interpolées au km le long du tracé OSRM"
     },
     {
-     "river": "Rivière East Beaver",
+     "river": "Rivière au Castor",
      "km": 561,
      "lat": 53.42919,
      "lon": -77.59352,
      "species": [],
      "shore": "Pêche du bord possible près du pont.",
      "pools": [],
-     "notes": " Coordonnées interpolées par km, ~350 m.",
-     "source": "Dossier v38 (table km par km) ; coordonnées interpolées au km le long du tracé OSRM"
+     "notes": "Cours principal de la rivière au Castor, halte aménagée au km 561 (tables, toilettes, pêche). La branche Est croise la route au km 552. Certaines sources (mandow.ca, G3) placent la branche Est au km 561 : contredites par le Guide to the James Bay Road (2008) et la géographie du bassin. Coordonnées interpolées par km, ~350 m.",
+     "source": "Guide to the James Bay Road (G1, 2008) ; coordonnées interpolées au km le long du tracé OSRM"
     }
    ],
    "halts": [
@@ -1161,12 +1145,25 @@ var ROUTES_NORD = {
      "source": "Wikivoyage — Route Billy-Diamond (km)"
     },
     {
+     "name": "Halte de la rivière Waswanipi",
+     "km": 38,
+     "lat": 49.89341,
+     "lon": -77.24405,
+     "services": [
+      "toilettes"
+     ],
+     "notes": "Halte de la rivière Waswanipi : rampe de mise à l'eau, pêche, toilettes (G1) ; « où l'on peut pratiquer la pêche » (G3). F3* (2007) : « It looked like a nice river to fish ». Coordonnées interpolées au km le long du tracé OSRM (± ~350 m). Écart de km : le croisement/pont Waswanipi de l'appli est au km 37.",
+     "source": "Pêche du bord Baie-James v1.0 (2026-12-11) BD-02 (G1, G3, F3*) ; coordonnées interpolées au km le long du tracé OSRM brut (_osrm_bd_raw.json, point_at)"
+    },
+    {
      "name": "Halte routière",
      "km": 135,
      "lat": 50.50226,
      "lon": -77.44045,
-     "services": [],
-     "notes": "Halte routière municipale saisonnière.",
+     "services": [
+      "téléphone d'urgence"
+     ],
+     "notes": "Halte routière municipale saisonnière. Téléphone d'urgence en bordure de route (fonctionnement non vérifié récemment).",
      "source": "Wikivoyage — Route Billy-Diamond (km)"
     },
     {
@@ -1185,9 +1182,11 @@ var ROUTES_NORD = {
      "km": 232,
      "lat": 51.1872,
      "lon": -77.46573,
-     "services": [],
-     "notes": "Halte routière au pont de la rivière Broadback.",
-     "source": "Wikivoyage — Route Billy-Diamond (km)"
+     "services": [
+      "abris"
+     ],
+     "notes": "Halte routière au pont de la rivière Broadback : abris, pêche (G1) ; belvédère, sentier d'interprétation, site rustique, pêche (O1) ; « des sites de pêche » (G3).",
+     "source": "Wikivoyage — Route Billy-Diamond (km) ; Pêche du bord Baie-James v1.0 (2026-12-11) BD-11 (G1, G3, O1)"
     },
     {
      "name": "Jonction Waskaganish",
@@ -1219,7 +1218,7 @@ var ROUTES_NORD = {
       "camping"
      ],
      "notes": "Halte sur la rive est, face aux rapides Kaumwakweyuch et au pont haubané. Terrain de camping de la rivière Rupert à proximité (chemin vers le nord) ; tables de pique-nique au lac Mezières.",
-     "source": "Wikivoyage — Route Billy-Diamond (km)"
+     "source": "Wikivoyage — Route Billy-Diamond (km) ; Pêche du bord Baie-James v1.0 (2026-12-11) BD-14 (G1, G3, O1)"
     },
     {
      "name": "Halte des Passages",
@@ -1227,8 +1226,8 @@ var ROUTES_NORD = {
      "lat": 51.48929,
      "lon": -77.43307,
      "services": [],
-     "notes": "Jonction avec la route du Nord vers Nemaska (117 km) et Chibougamau (440 km). 424 km de gravier vers Chibougamau via Nemaska (117 km).",
-     "source": "Wikivoyage — Route Billy-Diamond (km)"
+     "notes": "Jonction avec la route du Nord vers Nemaska (117 km) et Chibougamau (440 km). 424 km de gravier vers Chibougamau via Nemaska (117 km). Site de pêche à proximité de la jonction (G1 : « Fishing site nearby ») ; ni nom ni plan d'eau dans les sources, emplacement exact non décrit — seul le km 275 le situe.",
+     "source": "Wikivoyage — Route Billy-Diamond (km) ; Pêche du bord Baie-James v1.0 (2026-12-11) BD-16 (G1)"
     },
     {
      "name": "Téléphone d'urgence",
@@ -1247,8 +1246,8 @@ var ROUTES_NORD = {
      "lat": 51.86201,
      "lon": -77.43373,
      "services": [],
-     "notes": "Halte au bord du lac Mirabelli. Mise à l'eau ; pêche du bord.",
-     "source": "Wikivoyage — Route Billy-Diamond (km)"
+     "notes": "Halte au bord du lac Mirabelli. Mise à l'eau ; pêche du bord. Rampe de mise à l'eau et pêche au km 324 selon G1 ; G3 écrit « Mirabelle » au km 323, à 4 km de la route, pêche non mentionnée — divergence de km/accès non tranchée, l'appli garde le km 323. Coordonnées O3 du lac (51.87583, -77.37639) : coordonnées du lac selon le règlement, pas du point, à revérifier (~4,2 km à l'est de la halte, cohérent avec un accès de ~4 km) — ne pas déplacer la halte dessus.",
+     "source": "Wikivoyage — Route Billy-Diamond (km) ; Pêche du bord Baie-James v1.0 (2026-12-11) BD-18 (G1, G3)"
     },
     {
      "name": "Jonction Eastmain",
@@ -1273,7 +1272,7 @@ var ROUTES_NORD = {
       "toilettes",
       "wifi"
      ],
-     "notes": "Seule station-service sur les 620 km de la route. Denrées de base, eau potable, repas. Wi-Fi public selon les guides récents. SEUL service sur 620 km. Essence 24 h, mécanique 7 h-18 h, premiers soins 24 h (horaires du vieux guide — à confirmer). Tél. 819 638-7948 (à confirmer).",
+     "notes": "Seule station-service sur les 620 km de la route. Denrées de base, eau potable, repas. Wi-Fi public selon les guides récents. SEUL service sur 620 km. Essence 24 h (≈ 1,85 $/L, sept.-oct. 2025), mécanique 7 h-18 h, premiers soins 24 h (horaires du vieux guide — à confirmer). Nouvel exploitant Weapsiinikin (2026). Restaurant 6 h–21 h (à confirmer) ; hébergement max 170-175 $ (à confirmer). Tél. 819 638-8502 (le 819 638-7948 = premiers soins 24 h).",
      "source": "Wikivoyage — Route Billy-Diamond (km) ; guides de voyage Baie-James 2026"
     },
     {
@@ -1282,8 +1281,8 @@ var ROUTES_NORD = {
      "lat": 52.33108,
      "lon": -77.09866,
      "services": [],
-     "notes": "Halte au pont de la rivière Eastmain.",
-     "source": "Wikivoyage — Route Billy-Diamond (km)"
+     "notes": "Halte au pont de la rivière Eastmain : pêche (G1, km 394) ; belvédère, site rustique, pêche (O1) ; « On peut y pêcher » (G3, km 395, à 3 km). Km du document : 394–395 ; l'appli garde le km 395.",
+     "source": "Wikivoyage — Route Billy-Diamond (km) ; Pêche du bord Baie-James v1.0 (2026-12-11) BD-23 (G1, G3, O1)"
     },
     {
      "name": "Halte de la Rivière Opinaca",
@@ -1295,13 +1294,13 @@ var ROUTES_NORD = {
      "source": "Wikivoyage — Route Billy-Diamond (km)"
     },
     {
-     "name": "Halte de la chaine de lacs",
+     "name": "Halte de la Chaîne de Lacs",
      "km": 440,
      "lat": 52.58128,
      "lon": -77.35243,
      "services": [],
-     "notes": "Halte routière. Mise à l'eau.",
-     "source": "Wikivoyage — Route Billy-Diamond (km)"
+     "notes": "Halte routière. Mise à l'eau. Chaîne de Lacs à 3 km de la route selon G3 (pêche, rampe de mise à l'eau) ; 2 km selon G1, qui ne mentionne pas la pêche — longueur du chemin d'accès divergente, non tranchée.",
+     "source": "Wikivoyage — Route Billy-Diamond (km) ; Pêche du bord Baie-James v1.0 (2026-12-11) BD-24 (G3)"
     },
     {
      "name": "Téléphone d'urgence",
@@ -1320,17 +1319,17 @@ var ROUTES_NORD = {
      "lat": 52.78463,
      "lon": -77.35397,
      "services": [],
-     "notes": "Halte routière. Belvédère. Ponceau 80 m x 16 m.",
-     "source": "Wikivoyage — Route Billy-Diamond (km)"
+     "notes": "Halte routière. Belvédère. Ponceau 80 m x 16 m. Rivière du Vieux Comptoir « avec ses sites de pêche » (G3, km 464) ; G1 ne mentionne pas la pêche. Écart de km : document 464, appli 467 — non tranché, coordonnées/km de l'appli conservés.",
+     "source": "Wikivoyage — Route Billy-Diamond (km) ; Pêche du bord Baie-James v1.0 (2026-12-11) BD-25 (G3)"
     },
     {
-     "name": "Halte du Lac Biron",
+     "name": "Halte du Lac Miron",
      "km": 503,
      "lat": 53.03384,
      "lon": -77.39059,
      "services": [],
-     "notes": "Halte routière municipale saisonnière.",
-     "source": "Wikivoyage — Route Billy-Diamond (km)"
+     "notes": "Halte routière municipale saisonnière. Accès au lac Miron (lac Nitiwapisunan) à l'est de la route, 0,5 à 2 km selon les sources : camping, rampe de mise à l'eau, pêche (Guide to the James Bay Road, 2008).",
+     "source": "Wikivoyage — Route Billy-Diamond (km) ; Guide to the James Bay Road (G1, 2008) ; Pêche du bord Baie-James v1.0 (2026-12-11) BD-26"
     },
     {
      "name": "Téléphone d'urgence",
@@ -1357,9 +1356,13 @@ var ROUTES_NORD = {
      "km": 542,
      "lat": 53.31084,
      "lon": -77.44282,
-     "services": [],
-     "notes": "Halte au bord du lac Yasinski.",
-     "source": "Wikivoyage — Route Billy-Diamond (km)"
+     "services": [
+      "tables de pique-nique",
+      "toilettes",
+      "abris"
+     ],
+     "notes": "Halte au bord du lac Yasinski : tables, toilettes, abris, pêche (G1) ; belvédère et panneaux d'interprétation, pas de camping.",
+     "source": "Wikivoyage — Route Billy-Diamond (km) ; Pêche du bord Baie-James v1.0 (2026-12-11) BD-27 (G1, G3)"
     },
     {
      "name": "Jonction Transtaïga",
@@ -1375,9 +1378,12 @@ var ROUTES_NORD = {
      "km": 561,
      "lat": 53.42919,
      "lon": -77.59352,
-     "services": [],
-     "notes": "Halte routière municipale saisonnière, nommée d'après la rivière Castor voisine ; traversée de la rivière par la route non confirmée dans les sources consultées. La table mandow.ca indique aussi la traversée de la rivière East Beaver à ce km (nouveau croisement créé).",
-     "source": "Wikivoyage — Route Billy-Diamond (km)"
+     "services": [
+      "tables de pique-nique",
+      "toilettes"
+     ],
+     "notes": "Halte routière municipale saisonnière sur la rivière au Castor principale (le pont du km 561 ; la branche Est croise la route au km 552, selon le Guide to the James Bay Road, 2008). Tables, toilettes, pêche (G1) ; « est aménagée pour la pêche et pour le pique-nique » (G3, qui dit rivière au Castor-Est).",
+     "source": "Wikivoyage — Route Billy-Diamond (km) ; Pêche du bord Baie-James v1.0 (2026-12-11) BD-28 (G1, G3)"
     },
     {
      "name": "Camping des Pins",
@@ -1458,7 +1464,7 @@ var ROUTES_NORD = {
      "lat": 53.79216,
      "lon": -77.61675,
      "services": [],
-     "notes": " Coordonnées interpolées par km, ~350 m.",
+     "notes": "Visites guidées gratuites de l'aménagement Robert-Bourassa (et LG-1) ; réservation obligatoire 48 h à l'avance, tél. 1 800 291-8486 ; pièce d'identité avec photo obligatoire (18 ans et +). Coordonnées interpolées par km, ~350 m.",
      "source": "Dossier v38 (table km par km) ; coordonnées interpolées au km le long du tracé OSRM"
     }
    ],
@@ -1477,8 +1483,8 @@ var ROUTES_NORD = {
       "Grand corégone*"
      ],
      "access": "Pourvoirie et camping au bord du lac (Matagami), emplacements VR, accès direct par la route.",
-     "notes": "Dernière épicerie et dernière essence avant Radisson. Coordonnées du lac (catalogue de l'appli). Camping 70 sites, plage surveillée, mi-juin à fête du Travail. Mise à l'eau.",
-     "source": "Catalogue de l'appli (Allons pêcher) ; guides de voyage Baie-James 2026"
+     "notes": "Dernière épicerie et dernière essence avant Radisson. Coordonnées du lac (catalogue de l'appli). Camping 70 sites, plage surveillée, mi-juin à fête du Travail. Mise à l'eau. Camping du lac Matagami (km 37, jonction du chemin) : rampe de mise à l'eau, pêche, aire de jeux (G1) ; « Les opportunités pour la pêche y sont excellentes. » (G3).",
+     "source": "Catalogue de l'appli (Allons pêcher) ; guides de voyage Baie-James 2026 ; Pêche du bord Baie-James v1.0 (2026-12-11) BD-01 (G1, G3)"
     },
     {
      "name": "Réservoir Opinaca — camping rustique",
@@ -1528,6 +1534,22 @@ var ROUTES_NORD = {
      "source": "Dossier v38 (table km par km) ; Réserve aquatique Lac-Waswanipi (MDDEP 2018) ; coordonnées interpolées au km le long du tracé OSRM"
     },
     {
+     "name": "Lac Olga",
+     "km": 48,
+     "lat": 49.782,
+     "lon": -77.2287,
+     "water": "Lac Olga",
+     "species": [
+      "Cisco de lac*",
+      "Doré jaune*",
+      "Doré noir*",
+      "Esturgeon jaune*"
+     ],
+     "access": "Camping au bord du lac Olga / rivière Waswanipi, à 10 km à l'est du km 48 par la route forestière R1025. Mise à l'eau.",
+     "notes": "Coordonnées du lac (catalogue de l'appli, idx 30644 existant). Camping + mise à l'eau. Espèces selon terrespubliquesquebec.com (probables, *). Document v44 : G3 situe l'embranchement au km 38 (divergence non tranchée ; l'appli garde km 48 + 10 km, corroboré par jamesbayroad R1025) ; G1 ne mentionne pas la pêche ; F1* : lac conseillé près de Matagami (source non vérifiée).",
+     "source": "terrespubliquesquebec.com, liste « Lac Olga » ; jamesbayroad.com (R1025 : Olga 10 km) ; PDF Eeyou Istchee Baie-James des haltes ; catalogue de l'appli (coordonnées) ; Pêche du bord Baie-James v1.0 (2026-12-11) BD-03 (G1, G3, F1*)"
+    },
+    {
      "name": "Lac Ouescapis",
      "km": 80,
      "lat": 50.17113,
@@ -1541,9 +1563,9 @@ var ROUTES_NORD = {
       "Méné émeraude",
       "Meunier noir"
      ],
-     "access": "Mise à l'eau. Accessible depuis la route (km 80).",
-     "notes": " Coordonnées interpolées par km, ~350 m. Espèces DÉJÀ sur la fiche du plan d'eau (v2.2, inventaires MFFP) — non remises dans les ajouts.",
-     "source": "Dossier v38 (table km par km) ; Inventaires MFFP (jeu Poissons du Québec v0.5, S18) — déjà en v2.2 ; coordonnées interpolées au km le long du tracé OSRM"
+     "access": "Camping du lac Ouescapis : rampe de mise à l'eau, pêche (G1, km 80). G3 situe le camping au km 50, à 3 km de la route (« où l'on peut pêcher ») — divergence de km non tranchée, l'appli garde le km 80.",
+     "notes": " Coordonnées interpolées par km, ~350 m. Espèces DÉJÀ sur la fiche du plan d'eau (v2.2, inventaires MFFP) — non remises dans les ajouts. Coordonnées O3 du lac (50.2475, -76.99778) : coordonnées du lac selon le règlement, pas du point de pêche, à revérifier ; elles sont à ~10,5 km du spot interpolé au km 80 — ne pas déplacer le spot dessus.",
+     "source": "Dossier v38 (table km par km) ; Inventaires MFFP (jeu Poissons du Québec v0.5, S18) — déjà en v2.2 ; coordonnées interpolées au km le long du tracé OSRM ; Pêche du bord Baie-James v1.0 (2026-12-11) BD-05 (G1, G3)"
     },
     {
      "name": "Lac Rodayer",
@@ -1558,9 +1580,75 @@ var ROUTES_NORD = {
       "Grand corégone*",
       "Meunier noir*"
      ],
-     "access": "Accessible depuis la route (km 189).",
-     "notes": " Coordonnées interpolées par km, ~350 m. Espèces selon le catalogue de l'appli (déjà sur la fiche) — non mentionnées dans le dossier v38.",
-     "source": "Dossier v38 (table km par km) ; coordonnées interpolées au km le long du tracé OSRM"
+     "access": "Camping rustique du lac Rodayer, accessible depuis la route (km 189) : rampe de mise à l'eau, pêche (G1) ; « avec des sites pour la pêche » et un site de pêche à gué en bord de route (G3) — seul point du document où la pêche du bord/à gué est explicitement décrite.",
+     "notes": " Coordonnées interpolées par km, ~350 m. Espèces selon le catalogue de l'appli (déjà sur la fiche) — non mentionnées dans le dossier v38. Coordonnées O3 du lac (50.85667, -77.69861) : coordonnées du lac selon le règlement, pas du point de pêche, à revérifier ; ~4,3 km à l'ouest du spot interpolé au km 189 — ne pas déplacer le spot dessus.",
+     "source": "Dossier v38 (table km par km) ; coordonnées interpolées au km le long du tracé OSRM ; Pêche du bord Baie-James v1.0 (2026-12-11) BD-06 (G1, G3)"
+    },
+    {
+     "name": "Site de pêche (km 192)",
+     "km": 192,
+     "lat": 50.8845,
+     "lon": -77.62049,
+     "water": null,
+     "species": [],
+     "access": "Accessible depuis la route (km 192).",
+     "notes": "Site de pêche listé par la visite virtuelle jamesbayroad.com. Coordonnées interpolées par km, ~350 m. Aucune espèce documentée.",
+     "source": "jamesbayroad.com, visite virtuelle et guide ; routes-nord-blogs-forums.json T1-005"
+    },
+    {
+     "name": "Site de pêche (km 200)",
+     "km": 200,
+     "lat": 50.94927,
+     "lon": -77.64678,
+     "water": null,
+     "species": [],
+     "access": "Accessible depuis la route (km 200).",
+     "notes": "Site de pêche listé par la visite virtuelle jamesbayroad.com. Coordonnées interpolées par km, ~350 m. Aucune espèce documentée. Confirmé comme site de pêche aménagé par G1 et G3 (document v44) ; ni nom ni plan d'eau dans les sources — seul le km le situe.",
+     "source": "jamesbayroad.com, visite virtuelle et guide ; routes-nord-blogs-forums.json T1-005 ; Pêche du bord Baie-James v1.0 (2026-12-11) BD-08 (G1, G3)"
+    },
+    {
+     "name": "Site de pêche (km 204)",
+     "km": 204,
+     "lat": 50.98329,
+     "lon": -77.63351,
+     "water": null,
+     "species": [],
+     "access": "Accessible depuis la route (km 204).",
+     "notes": "Site de pêche listé par la visite virtuelle jamesbayroad.com. Coordonnées interpolées par km, ~350 m. Aucune espèce documentée. Confirmé comme site de pêche aménagé par G1 et G3 (document v44) ; ni nom ni plan d'eau dans les sources — seul le km le situe.",
+     "source": "jamesbayroad.com, visite virtuelle et guide ; routes-nord-blogs-forums.json T1-005 ; Pêche du bord Baie-James v1.0 (2026-12-11) BD-09 (G1, G3)"
+    },
+    {
+     "name": "Site de pêche (km 215)",
+     "km": 215,
+     "lat": 51.06039,
+     "lon": -77.55475,
+     "water": null,
+     "species": [],
+     "access": "Accessible depuis la route (km 215).",
+     "notes": "Site de pêche listé par la visite virtuelle jamesbayroad.com. Coordonnées interpolées par km, ~350 m. Aucune espèce documentée. Confirmé comme site de pêche aménagé par G1 et G3 (document v44) ; ni nom ni plan d'eau dans les sources — seul le km le situe.",
+     "source": "jamesbayroad.com, visite virtuelle et guide ; routes-nord-blogs-forums.json T1-005 ; Pêche du bord Baie-James v1.0 (2026-12-11) BD-10 (G1, G3)"
+    },
+    {
+     "name": "Site de pêche (km 244)",
+     "km": 244,
+     "lat": 51.28117,
+     "lon": -77.39948,
+     "water": null,
+     "species": [],
+     "access": "Accessible depuis la route (km 244).",
+     "notes": "Site de pêche listé par la visite virtuelle jamesbayroad.com. Coordonnées interpolées par km, ~350 m. Aucune espèce documentée. Confirmé comme site de pêche aménagé par G1 et G3 (document v44) ; ni nom ni plan d'eau dans les sources — seul le km le situe.",
+     "source": "jamesbayroad.com, visite virtuelle et guide ; routes-nord-blogs-forums.json T1-005 ; Pêche du bord Baie-James v1.0 (2026-12-11) BD-12 (G1, G3)"
+    },
+    {
+     "name": "Site de pêche (km 252)",
+     "km": 252,
+     "lat": 51.33331,
+     "lon": -77.36834,
+     "water": null,
+     "species": [],
+     "access": "Accessible depuis la route (km 252).",
+     "notes": "Site de pêche listé par la visite virtuelle jamesbayroad.com. Coordonnées interpolées par km, ~350 m. Aucune espèce documentée. Confirmé comme site de pêche aménagé par G1 et G3 (document v44) ; ni nom ni plan d'eau dans les sources — seul le km le situe.",
+     "source": "jamesbayroad.com, visite virtuelle et guide ; routes-nord-blogs-forums.json T1-005 ; Pêche du bord Baie-James v1.0 (2026-12-11) BD-13 (G1, G3)"
     },
     {
      "name": "Lac Mézière",
@@ -1574,6 +1662,50 @@ var ROUTES_NORD = {
      "source": "Dossier v38 (table km par km) ; coordonnées interpolées au km le long du tracé OSRM"
     },
     {
+     "name": "Site de pêche (km 272)",
+     "km": 272,
+     "lat": 51.46311,
+     "lon": -77.43425,
+     "water": null,
+     "species": [],
+     "access": "Accessible depuis la route (km 272).",
+     "notes": "Site de pêche aménagé (G1 et G3) ; ni nom ni plan d'eau dans les sources — seul le km le situe. Coordonnées interpolées au km le long du tracé OSRM (± ~350 m). Aucune espèce documentée au point.",
+     "source": "Pêche du bord Baie-James v1.0 (2026-12-11) BD-15 (G1, G3) ; coordonnées interpolées au km le long du tracé OSRM brut (_osrm_bd_raw.json, point_at)"
+    },
+    {
+     "name": "Site de pêche (km 335)",
+     "km": 335,
+     "lat": 51.94574,
+     "lon": -77.34857,
+     "water": null,
+     "species": [],
+     "access": "Accessible depuis la route (km 335).",
+     "notes": "Site de pêche listé par la visite virtuelle jamesbayroad.com. Coordonnées interpolées par km, ~350 m. Aucune espèce documentée. Confirmé comme site de pêche aménagé par G1 et G3 (document v44) ; ni nom ni plan d'eau dans les sources — seul le km le situe.",
+     "source": "jamesbayroad.com, visite virtuelle et guide ; routes-nord-blogs-forums.json T1-005 ; Pêche du bord Baie-James v1.0 (2026-12-11) BD-19 (G1, G3)"
+    },
+    {
+     "name": "Site de pêche (km 358)",
+     "km": 358,
+     "lat": 52.08955,
+     "lon": -77.21191,
+     "water": null,
+     "species": [],
+     "access": "Accessible depuis la route (km 358).",
+     "notes": "Site de pêche listé par la visite virtuelle jamesbayroad.com. Coordonnées interpolées par km, ~350 m. Aucune espèce documentée. Confirmé comme site de pêche aménagé par G1 et G3 (document v44) ; ni nom ni plan d'eau dans les sources — seul le km le situe.",
+     "source": "jamesbayroad.com, visite virtuelle et guide ; routes-nord-blogs-forums.json T1-005 ; Pêche du bord Baie-James v1.0 (2026-12-11) BD-20 (G1, G3)"
+    },
+    {
+     "name": "Site de pêche (km 368)",
+     "km": 368,
+     "lat": 52.14706,
+     "lon": -77.16526,
+     "water": null,
+     "species": [],
+     "access": "Accessible depuis la route (km 368).",
+     "notes": "Site de pêche listé par la visite virtuelle jamesbayroad.com. Coordonnées interpolées par km, ~350 m. Aucune espèce documentée.",
+     "source": "jamesbayroad.com, visite virtuelle et guide ; routes-nord-blogs-forums.json T1-005"
+    },
+    {
      "name": "Lac Des Saules",
      "km": 372,
      "lat": 52.17537,
@@ -1581,8 +1713,19 @@ var ROUTES_NORD = {
      "water": "Lac Des Saules",
      "species": [],
      "access": "Mise à l'eau. Accessible depuis la route (km 372).",
-     "notes": " Coordonnées interpolées par km, ~350 m.",
+     "notes": "Camping FERMÉ/désaffecté (côté est, sans panneau) — ne plus l'afficher comme camping. Il reste une mise à l'eau et un quai. Attention : clous dans le gravier (moitié droite de l'aire). Aucune espèce documentée. Coordonnées interpolées par km, ~350 m.",
      "source": "Dossier v38 (table km par km) ; coordonnées interpolées au km le long du tracé OSRM"
+    },
+    {
+     "name": "Site de pêche (km 380)",
+     "km": 380,
+     "lat": 52.2269,
+     "lon": -77.06535,
+     "water": null,
+     "species": [],
+     "access": "Accessible depuis la route (km 380).",
+     "notes": "Site de pêche listé par la visite virtuelle jamesbayroad.com. Coordonnées interpolées par km, ~350 m. Aucune espèce documentée. Confirmé comme site de pêche aménagé par G1 et G3 (document v44) ; ni nom ni plan d'eau dans les sources — seul le km le situe.",
+     "source": "jamesbayroad.com, visite virtuelle et guide ; routes-nord-blogs-forums.json T1-005 ; Pêche du bord Baie-James v1.0 (2026-12-11) BD-22 (G1, G3)"
     },
     {
      "name": "Lac Miron",
@@ -1591,9 +1734,9 @@ var ROUTES_NORD = {
      "lon": -77.39059,
      "water": "Lac Miron",
      "species": [],
-     "access": "Mise à l'eau. Accessible depuis la route (km 503).",
+     "access": "Mise à l'eau. Accessible depuis la route (km 503, puis 2 km de chemin d'accès). Rampe de mise à l'eau et pêche (G1) ; G3 cite le lac sans site de pêche désigné.",
      "notes": " Coordonnées interpolées par km, ~350 m.",
-     "source": "Dossier v38 (table km par km) ; coordonnées interpolées au km le long du tracé OSRM"
+     "source": "Dossier v38 (table km par km) ; coordonnées interpolées au km le long du tracé OSRM ; Pêche du bord Baie-James v1.0 (2026-12-11) BD-26 (G1, G3)"
     },
     {
      "name": "Lac Yasinski",
@@ -1602,19 +1745,19 @@ var ROUTES_NORD = {
      "lon": -77.44282,
      "water": "Lac Yasinski",
      "species": [
-      "Doré jaune*"
+      "Doré jaune"
      ],
      "access": "Accessible depuis la route (km 542).",
-     "notes": "Belvédère. Un des plus importants lieux de fraie du doré au Canada.",
-     "source": "Dossier v38 (table km par km) ; mandow.ca ; coordonnées de la halte du même nom (km 542)"
+     "notes": "Belvédère, panneaux d'interprétation, pas de camping. Frayère à doré jaune réaménagée : G1 « This is one of the most important spawning grounds for walleye in Canada » ; G3 : la construction de la route a détruit la principale frayère à dorés jaunes, réaménagée ensuite avec une lagune et des murets. Lac « depuis longtemps un important point de pêche » (G3).",
+     "source": "Dossier v38 (table km par km) ; mandow.ca ; coordonnées de la halte du même nom (km 542) ; Pêche du bord Baie-James v1.0 (2026-12-11) BD-27 (G1, G3)"
     }
    ],
    "rules": [
     "Zone 17 (Matagami) puis zone 22 au nord du km 395 environ — limites 2026 à revérifier chaque année (peche.faune.gouv.qc.ca).",
     "Territoire cri (CBJNQ) : guide obligatoire autour des communautés, respecter les panneaux et les lignes de trappe.",
-    "Surface : pavée selon Wikivoyage ; guides 2026 signalent du gravier et des sections dégradées au nord du km 381 — vérifier Québec 511 avant de partir.",
-    "Essence : relais km 381 (24 h) — seul service sur la route. Prix/horaires à confirmer (données 2005–2013).",
-    "Cellulaire : aucun signal sur la majeure partie de la route ; téléphones SOS aux km 23, 100, 130, 205, 351, 407, 412, 467, 500, 550, 600.",
+    "Surface : asphaltée sur toute la longueur (620 km) ; en réfection lourde 2025-2027 (phase II, km 380-620) — vérifier Québec 511 / SDBJ avant de partir.",
+    "Essence : relais km 381 (24 h, ≈ 1,85 $/L, sept.-oct. 2025) — seul service sur la route ; Radisson ≈ 1,90 $/L (sept.-oct. 2025).",
+    "Cellulaire : aucun signal sur la majeure partie de la route ; téléphones SOS aux km 135, 201, 247, 301, 444, 504 (fonctionnement non vérifié récemment) ; kiosque d'enregistrement au km 6 (tél. 819 739-4473). Rogers Satellite (texto seulement) annoncé depuis 2025, NON vérifié sur place.",
     "Enregistrement : kiosque au km 6 (ouvert 24 h) — inscription obligatoire pour les visites de centrales."
    ]
   },
@@ -1622,11 +1765,11 @@ var ROUTES_NORD = {
    "id": "transtaiga",
    "name": "Route Transtaïga",
    "lengthKm": 666,
-   "surface": "Gravier sur toute sa longueur ; déneigée et entretenue même en hiver. Exigeante pour les pneus — roue de secours et kit anticrevaison indispensables.",
+   "surface": "Gravier sur toute sa longueur ; déneigée et entretenue même en hiver. Km 0–582 (jusqu'à Brisay) : large et bien entretenue, voiture ordinaire possible par temps sec (tôle ondulée ; km 400–425 rugueux sous la pluie) ; dégâts des feux de 2023 visibles jusqu'au km ~400. Km 582–666 (Brisay→Caniapiscau) : plus étroite et mal entretenue, 4x4 recommandé, ~50 km/h. Branche sud de Brisay : 110 km jusqu'à une barrière (cul-de-sac), 1 voie après ~60 km, 8–10 h aller-retour, garde au sol recommandée. Exigeante pour les pneus — roue de secours taille réelle montée sur jante (la galette ne suffit pas) ; ralentir face aux véhicules venant en sens inverse (cailloux projetés).",
    "description": "Route de gravier de 579 km de la jonction avec la Billy-Diamond (km 544) jusqu'à Brisay, puis 84 km de route forestière jusqu'à Caniapiscau (total 666 km). Caniapiscau est le point le plus éloigné de toute ville par la route au Québec. Aucun commerce ni service sauf la Pourvoirie Mirage (km 358). La route passe le long des réservoirs Robert-Bourassa, La Grande-3, La Grande-4, Laforge-1 et Laforge-2, du lac Sakami et du réservoir de Caniapiscau. Zone de pêche 22 nord sur tout le parcours (la limite de la zone 23 est à l'est du méridien 69°30' O). Saison zone 22 : 1er juin au 7 septembre pour doré jaune, brochet, omble de fontaine, ouananiche, touladi et perchaude. Cinq traversées de rivières nommées sont documentées sur cette route (Sakami km 59, De Pontois km 203, Asatawasach km 243, La Grande Rivière km 358, rivières sans nom km 457/516/521) ; la jonction se situe entre la rivière au Castor (nord) et la rivière des Peupliers (sud).",
-   "fuel": "Essence seulement à la Pourvoirie Mirage (km 358). Aucune autre station entre la jonction (km 0) et Caniapiscau (km 666) — faire le plein à chaque occasion et prévoir des bidons de réserve.",
-   "cell": "Aucun réseau cellulaire sur toute la route. Téléphone d'urgence au km 23. Téléphone satellite recommandé.",
-   "emergency": "Aucun service d'urgence sur la route. Téléphone d'urgence au km 23. Aéroports (La Grande-3 km 94, Fontanges km 526, Lac Pau km 661) desservis par Hydro-Québec / Air Inuit. Prévenir quelqu'un de son itinéraire ; autonomie complète requise (eau, nourriture, essence, trousse de premiers soins, vêtements chauds).",
+   "fuel": "Essence seulement à la Pourvoirie Mirage (km 358, > 2,50 $/L, 7 h 30–20 h, sept.-oct. 2025). Aucune autre station entre la jonction (km 0) et Caniapiscau (km 666) — faire le plein à chaque occasion et prévoir des bidons de réserve. Distances sans essence fiable : km 381 (Billy-Diamond)→Mirage : 521 km ; Mirage→Brisay aller-retour : 448 km ; Mirage→Caniapiscau aller-retour : 616 km. Ne pas compter sur Nouchimi/CargAir (km 286) ni sur Brisay (km 582) pour l'essence.",
+   "cell": "Aucun réseau cellulaire sur toute la route. Téléphone d'urgence au km 23 (à confirmer — fonctionnement non vérifié récemment). Depuis 2025, Rogers Satellite (texto par satellite, dont texto-911) annonce couvrir le secteur — textos seulement, pas d'appels vocaux ; NON vérifié sur cette route : ne pas compter dessus comme seul moyen de secours. Téléphone satellite ou balise recommandé.",
+   "emergency": "Aucun service d'urgence sur la route. Téléphone d'urgence au km 23 (à confirmer — fonctionnement non vérifié récemment). Aéroports (La Grande-3 km 94, Fontanges km 526, Lac Pau km 661) desservis par Hydro-Québec / Air Inuit. Prévenir quelqu'un de son itinéraire ; autonomie complète requise (eau, nourriture, essence, trousse de premiers soins, vêtements chauds). Feux de forêt : vérifier SOPFEU avant de partir l'été. Vérifier Québec 511 et la page Travaux de la SDBJ avant de partir.",
    "zones": [
     "22"
    ],
@@ -2561,7 +2704,7 @@ var ROUTES_NORD = {
      "lat": 53.54367,
      "lon": -74.80297,
      "species": [],
-     "shore": "Pont et halte de la Pontois, située au fond d'une baie. Mise à l'eau.",
+     "shore": "Pont et halte de la Pontois, située au fond d'une baie. Mise à l'eau. Espèce au point (F2*, source non vérifiée) : doré, jaune ou noir non précisé — « un endroit reconnu pour le doré », nombreuses touches. Ne pas l'inscrire comme doré jaune confirmé.",
      "pools": [
       {
        "name": "Fosse au pied du pont",
@@ -2572,7 +2715,7 @@ var ROUTES_NORD = {
       }
      ],
      "notes": "Aucune liste d'espèces publiée trouvée pour cette rivière. CORRECTION FUSION : la rivière passe au km 203 (table jamesbayroad.com, point catalogue « Rivière De Pontois » à 1,3 km), pas au km 277 comme l'indiquait Wikivoyage. La halte du km 277 existe bien, mais elle n'est pas sur la Pontois. DERNIER camping et DERNIÈRE halte officielle vers l'est. 2 mises à l'eau, abris x3, belvédère sur les rapides. Fosse/rapides visibles.",
-     "source": "Wikivoyage — Route Transtaïga (km) ; jamesbayroad.com (km 203) ; Catalogue de l'appli (Rivière De Pontois)"
+     "source": "Wikivoyage — Route Transtaïga (km) ; jamesbayroad.com (km 203) ; Catalogue de l'appli (Rivière De Pontois) ; Pêche du bord Baie-James v1.0 (2026-12-11) TT-04 (G2, G4, F2*)"
     },
     {
      "river": "Rivière Asatawasach",
@@ -2590,12 +2733,10 @@ var ROUTES_NORD = {
      "km": 358,
      "lat": 53.77833,
      "lon": -72.86713,
-     "species": [
-      "Saumon atlantique"
-     ],
+     "species": [],
      "shore": "Pêche du bord possible près du pont.",
      "pools": [],
-     "notes": "Pont sur La Grande Rivière (rivière à saumon désignée). Rivière à saumon désignée selon le jeu « Poissons du Québec » v0.5 (présence à confirmer). Coordonnées interpolées par km, ~350 m.",
+     "notes": "Pont sur La Grande Rivière. La Grande Rivière (Baie James) n'est pas une rivière à saumon désignée (l'item 38 de l'annexe 6 désigne la rivière de Gaspésie). Coordonnées interpolées par km, ~350 m.",
      "source": "Dossier v38 (table km par km) ; coordonnées interpolées au km le long du tracé OSRM"
     },
     {
@@ -2658,7 +2799,7 @@ var ROUTES_NORD = {
      "services": [
       "téléphone d'urgence"
      ],
-     "notes": "Téléphone d'urgence en bordure de route.",
+     "notes": "Téléphone d'urgence en bordure de route (à confirmer — fonctionnement non vérifié récemment).",
      "source": "Wikivoyage — Route Transtaïga (km)"
     },
     {
@@ -2678,6 +2819,32 @@ var ROUTES_NORD = {
      "services": [],
      "notes": "Chemin vers le sud jusqu'au terrain de camping du lac Sakami.",
      "source": "Wikivoyage — Route Transtaïga (km)"
+    },
+    {
+     "name": "Halte de l'exutoire du lac Sakami",
+     "km": 59,
+     "lat": 53.47904,
+     "lon": -76.68087,
+     "services": [
+      "tables de pique-nique",
+      "toilettes",
+      "abris"
+     ],
+     "notes": "Halte/camping à l'exutoire du lac Sakami : tables, abris, toilettes sèches, camping. Coordonnées interpolées par km, ~350 m. Exutoire Sakami : tables, toilettes, deux abris, rapides visibles ; pêche non mentionnée par G2, « Site de pêche. » selon G4.",
+     "source": "Gravel Travel Canada ; jamesbayroad.com, guide Transtaïga ; Eeyou, PDF Rest areas, juin 2023 ; coordonnées interpolées au km le long du tracé OSRM ; Pêche du bord Baie-James v1.0 (2026-12-11) TT-02 (G2, G4)"
+    },
+    {
+     "name": "Halte du réservoir Robert-Bourassa",
+     "km": 62,
+     "lat": 53.49591,
+     "lon": -76.64851,
+     "services": [
+      "tables de pique-nique",
+      "toilettes",
+      "camping"
+     ],
+     "notes": "Halte/camping du réservoir Robert-Bourassa (3 km de la route) : tables, abris, toilettes sèches, camping. Coordonnées interpolées par km, ~350 m. Rampe de mise à l'eau, pêche, belvédère ; camping d'une dizaine d'emplacements ; accès étroit et accidenté (3 km de la route) (G2) ; « On peut pêcher. » (G4).",
+     "source": "Gravel Travel Canada ; jamesbayroad.com, guide Transtaïga ; Eeyou, PDF Rest areas, juin 2023 ; coordonnées interpolées au km le long du tracé OSRM ; Pêche du bord Baie-James v1.0 (2026-12-11) TT-03 (G2, G4)"
     },
     {
      "name": "Aéroport de La Grande-3",
@@ -2702,9 +2869,23 @@ var ROUTES_NORD = {
      "km": 202,
      "lat": 53.53909,
      "lon": -74.81565,
+     "services": [
+      "tables de pique-nique",
+      "toilettes",
+      "abris",
+      "camping"
+     ],
+     "notes": "DERNIER camping et DERNIÈRE halte officielle vers l'est (confirmé). 2 mises à l'eau, camping ×2, abris ×3, belvédère sur les rapides. Tables, ronds de feu, toilettes sèches ; don suggéré de 5 $/nuit. Après Mirage, camping toléré en pratique dans les gravières et sur les digues (ne pas bloquer l'accès ; respecter les camps de chasse cris) — pas un camping officiel. Avertissement froid : nuits sous zéro possibles même fin juin (≈ -2 °C fin juin 2025). Eau potable non confirmée — prévoir sa réserve. Document v44 (km 203) : tables, 3 abris, 2 rampes, toilettes, pêche, 2 campings, belvédère (G2) ; « c'est un bon site de pêche! » (G4). Écart de km halte 202 (appli) / point 203 (document, croisement) non tranché.",
+     "source": "Wikivoyage — Route Transtaïga (km) ; Pêche du bord Baie-James v1.0 (2026-12-11) TT-04 (G2, G4, F2*)"
+    },
+    {
+     "name": "Jonction — mine de lithium Shaakichiuwaanaan",
+     "km": 270,
+     "lat": 53.64698,
+     "lon": -73.89646,
      "services": [],
-     "notes": "DERNIER camping et DERNIÈRE halte officielle vers l'est. 2 mises à l'eau, camping ×2, abris ×3, belvédère sur les rapides. Halte routière (services non détaillés dans les sources).",
-     "source": "Wikivoyage — Route Transtaïga (km)"
+     "notes": "Jonction avec le chemin d'accès au projet de lithium Shaakichiuwaanaan (Corvette, CV5), 20 km au sud de la Transtaïga. Chantier privé — pas un service aux voyageurs ; plus de circulation de camions à prévoir autour du km 270. Coordonnées interpolées par km, ~350 m.",
+     "source": "Wikipédia EN Trans-Taiga Road ; Ressources naturelles Canada, annonce 28 oct. 2026 ; PMET Resources, étude de faisabilité, 11 nov. 2026"
     },
     {
      "name": "Halte routière (km 277)",
@@ -2721,7 +2902,7 @@ var ROUTES_NORD = {
      "lat": 53.71355,
      "lon": -73.70476,
      "services": [],
-     "notes": "Pourvoirie Nouchimi (abandonnée) et base d'hydravion Cargair. (À CONFIRMER) Guide ancien : essence/resto/chambres. Wikipedia : fermé depuis août 2013, essence au dépôt CargAir à 500 m. Ne pas afficher comme ouvert. (À confirmer) Sources contradictoires — ne pas afficher comme ouvert.",
+     "notes": "Pourvoirie Nouchimi — FERMÉE, abandonnée depuis 2013, site en démantèlement/réhabilitation par le MRNF (attestation 2022) : ne pas s'y arrêter, ne pas compter dessus (bâtiments/ruines, sols contaminés possibles). Dépôt CargAir à 500 m : essence non confirmée depuis 2013 — ne pas planifier dessus. Ne pas afficher comme ouvert ni comme station-service.",
      "source": "Wikivoyage — Route Transtaïga (km)"
     },
     {
@@ -2753,7 +2934,7 @@ var ROUTES_NORD = {
       "hébergement",
       "dépanneur"
      ],
-     "notes": "Seul relais routier de la Transtaïga : essence, hôtellerie / chalet, restauration, base d'hydravion, piste d'avion (CPM3). Pourvoirie de chasse et pêche. Jonction vers Laforge-1 (38 km au nord). DERNIÈRE essence et DERNIERS services de la Transtaïga. Essence/diesel 6 h-21 h, resto, dortoir et chambres, base d'hydravion, piste CPM3. Déjà dans l'appli (pourvoirie) — ajouter le km 358 et le rôle de dernier service. Tél. 819 854-5151 (horaires à confirmer).",
+     "notes": "Seul relais routier de la Transtaïga : essence, hôtellerie / chalet, restauration, base d'hydravion, piste d'avion (CPM3). Pourvoirie de chasse et pêche. Jonction vers Laforge-1 (38 km au nord). DERNIÈRE essence et DERNIERS services de la Transtaïga. Essence/diesel 7 h 30–20 h, > 2,50 $/L (sept.-oct. 2025) ; resto, dortoir et chambres, base d'hydravion, piste CPM3. Ouverte toute l'année. Déjà dans l'appli (pourvoirie) — ajouter le km 358 et le rôle de dernier service. Tél. 819 854-5151 / 1 866 339-6202.",
      "source": "Wikivoyage — Route Transtaïga (km) ; guides de voyage Baie-James 2026"
     },
     {
@@ -2798,7 +2979,7 @@ var ROUTES_NORD = {
      "lat": 54.44856,
      "lon": -70.52926,
      "services": [],
-     "notes": "Hameau de Brisay et installations hydroélectriques (vers le sud). Fin de la Transtaïga proprement dite ; la route forestière continue 84 km jusqu'à Caniapiscau. 658 km de Radisson. Panneaux d'interprétation, belvédère, visite libre. Pas de services. Route plus rude après Brisay (4x4 recommandé).",
+     "notes": "Hameau de Brisay et installations hydroélectriques (vers le sud). Fin de la Transtaïga proprement dite ; la route forestière continue 84 km jusqu'à Caniapiscau. 658 km de Radisson. Panneaux d'interprétation, belvédère, visite libre. Pas de services. Route plus rude après Brisay (4x4 recommandé). Essence : ne pas ajouter de station — essence parfois vendue à heures très restreintes selon des ouï-dire (2025 ; 2,85 $/L en juill. 2026, sert d'abord les employés d'Hydro-Québec) : ne pas planifier dessus, urgence seulement.",
      "source": "Wikivoyage — Route Transtaïga (km)"
     },
     {
@@ -2854,8 +3035,8 @@ var ROUTES_NORD = {
       "Lotte*"
      ],
      "access": "Terrain de camping du lac Sakami (chemin vers le sud au km 56 de la Transtaïga).",
-     "notes": "Coordonnées du lac (catalogue de l'appli) ; le camping est sur la rive du lac, au bout du chemin du km 56. Camping rudimentaire, 1,4 km de la route. Niveau conventionné (dérivation Rupert). Mise à l'eau.",
-     "source": "Catalogue de l'appli (Guide de consommation MELCCFP) ; Wikivoyage — Route Transtaïga (km)"
+     "notes": "Coordonnées du lac (catalogue de l'appli) ; le camping est sur la rive du lac, au bout du chemin du km 56. Camping rudimentaire, 1,4 km de la route. Niveau conventionné (dérivation Rupert). Mise à l'eau. Halte du lac Sakami (km 56 + 1,4 km) : tables, rampe de mise à l'eau, toilettes, pêche, camping très sommaire (G2) ; « C'est un bon site de pêche. » (G4).",
+     "source": "Catalogue de l'appli (Guide de consommation MELCCFP) ; Wikivoyage — Route Transtaïga (km) ; Pêche du bord Baie-James v1.0 (2026-12-11) TT-01 (G2, G4)"
     },
     {
      "name": "Réservoir Robert-Bourassa — point de vue (km 61 à 98)",
@@ -2929,14 +3110,58 @@ var ROUTES_NORD = {
      "access": "Mise à l'eau. Accessible depuis la route (km 341).",
      "notes": " Coordonnées interpolées par km, ~350 m.",
      "source": "Dossier v38 (table km par km) ; coordonnées interpolées au km le long du tracé OSRM"
+    },
+    {
+     "name": "Déversoir de Brisay",
+     "km": 582,
+     "lat": 54.44054,
+     "lon": -70.49698,
+     "water": "Déversoir de Brisay (réservoir Caniapiscau)",
+     "species": [
+      "Touladi*",
+      "Grand corégone*",
+      "Meunier à long nez*",
+      "Grand brochet*",
+      "Omble de fontaine*",
+      "Ouananiche*"
+     ],
+     "access": "Mise à l'eau au nord de Brisay ; descente à pied dans le canal de déversement (pas de sentier, gros rochers glissants et mouillés).",
+     "notes": "Touladi du bord 25-28 po (Five of Diamonds, Little Cleo ; ligne 20 lb test recommandée, la 6 lb casse). Niveau variable selon les lâchers du barrage (peut baisser de 5 pi en une nuit). Espèces du secteur selon le panneau d'information Hydro-Québec photographié juill. 2025 (« saumon atlantique » du panneau = ouananiche*, interprétation). Coordonnées interpolées par km, ~350 m.",
+     "source": "Blogue Mike Leski, voyages 2025 (17-18 et 27-29 juill.) et 2026 (21-25 juill.) ; panneau d'information Hydro-Québec photographié juill. 2025"
+    },
+    {
+     "name": "Mise à l'eau km 643",
+     "km": 643,
+     "lat": 54.7771,
+     "lon": -70.14482,
+     "water": "Réservoir Caniapiscau",
+     "species": [
+      "Touladi*"
+     ],
+     "access": "Mise à l'eau (à confirmer — une seule source). Utilisable pour un bateau de 14 pi malgré le bas niveau ; abritée du vent.",
+     "notes": "Touladi autour des îles (30 pi d'eau, eau à 8 °C). Coordonnées interpolées par km, ~350 m.",
+     "source": "Facebook, groupe Lac pau Caniapiscau km 666, 2026-06-23 (Simon Forget, commentaire détaillé)"
+    },
+    {
+     "name": "Ponceau ~km 656",
+     "km": 656,
+     "lat": 54.79667,
+     "lon": -69.95123,
+     "water": null,
+     "species": [
+      "Grand brochet*"
+     ],
+     "access": "Ponceau à ~10 km de la fin de la route. Accessible depuis la route.",
+     "notes": "Grand brochet de 35 po pris en 2018 au même ponceau (une seule source, ancien) — à confirmer. Coordonnées interpolées par km, ~350 m.",
+     "source": "Blogue Mike Leski, voyage 2025 partie A (brochet de 35 po en 2018 au même ponceau)"
     }
    ],
    "rules": [
     "Zone 22 (Laforge) puis zone 23 au nord — limites 2026 à revérifier chaque année (peche.faune.gouv.qc.ca). Attention : le réservoir Caniapiscau est au catalogue en zone 23 mais les polygones officiels le placent en zone 22 nord — le doré n'y est pas attribué.",
     "Territoire cri (CBJNQ) : guide obligatoire autour des communautés, respecter les panneaux et les lignes de trappe.",
     "Non-résidents : nord du 52e parallèle, la pêche exige une pourvoirie (règle 2026).",
-    "Essence : dernière essence au km 358 (Pourvoirie Mirage) ; aucun service ensuite jusqu'à Brisay (km 582) et Caniapiscau (km 666). Prix/horaires à confirmer (données 2005–2013).",
-    "Cellulaire : aucun signal sur la majeure partie de la route ; téléphone d'urgence à l'aéroport LG-3 (km 94).",
+    "Essence : dernière essence au km 358 (Pourvoirie Mirage, > 2,50 $/L, 7 h 30–20 h, sept.-oct. 2025) ; aucun service ensuite jusqu'à Brisay (km 582) et Caniapiscau (km 666).",
+    "Cellulaire : aucun signal sur la majeure partie de la route ; téléphone d'urgence au km 23 (à confirmer — fonctionnement non vérifié récemment). Rogers Satellite (texto seulement) annoncé depuis 2025, NON vérifié sur place.",
     "Dernier camping et dernière halte officielle vers l'est : rivière De Pontois (km 203)."
    ]
   }
@@ -2946,7 +3171,7 @@ var ROUTES_NORD = {
    "index": 9586,
    "nom": "Rivière Bell",
    "especes": [
-    "Saumon atlantique"
+    "Saumon atlantique*"
    ],
    "source": "Wikivoyage — Route Billy-Diamond (km) ; Catalogue de l'appli (Guide de consommation MELCCFP) ; Poissons du Québec v0.5 (saumon)",
    "distanceKm": 5.4,
@@ -3059,9 +3284,9 @@ var ROUTES_NORD = {
    "km": 286,
    "road": "transtaiga",
    "role": "Pourvoirie de la rivière Nouchimi (km 286)",
-   "note": "(À confirmer) Sources contradictoires : ouvert selon un guide, fermé depuis 2013 selon Wikipedia — ne pas afficher comme ouvert.",
+   "note": "Fermée — abandonnée depuis 2013, site en démantèlement/réhabilitation par le MRNF (attestation 2022) ; ne pas afficher comme ouvert. Essence CargAir non confirmée depuis 2013 : ne pas planifier dessus.",
    "source": "Dossier v38 (table km par km) ; coordonnées de la halte du même nom (km 286)",
-   "a_confirmer": true
+   "a_confirmer": false
   },
   {
    "n": "POURVOIRIE EXPLO-SYLVA",
@@ -3161,15 +3386,15 @@ var ROUTES_NORD = {
    "km": 358,
    "road": "transtaiga",
    "role": "Dernière essence vers l'est (km 358)",
-   "note": "Pourvoirie Mirage, km 358 de la Transtaïga : dernière essence (essence/diesel 6 h–21 h, horaires à confirmer), resto, dortoir et chambres, base d'hydravion, piste CPM3. Tél. 819 854-5151 (déjà sur la fiche).",
+   "note": "Pourvoirie Mirage, km 358 de la Transtaïga : dernière essence (essence/diesel 7 h 30–20 h, > 2,50 $/L en sept.-oct. 2025), resto, dortoir et chambres, base d'hydravion, piste CPM3. Tél. 819 854-5151 (déjà sur la fiche).",
    "source": "Dossier v38 (table km par km) ; pourvoiries-v31.js"
   },
   {
    "index": 460,
    "name": "POURVOIRIE TERNAY",
    "road": "transtaiga",
-   "role": "Camp du réservoir Caniapiscau (Facolli)",
-   "note": "Camp de la Pourvoirie Ternay sur le réservoir Caniapiscau (chutes Facolli, 53.269735, -68.304623) : touladi 15–25 lb, grand brochet ~20 lb, ouananiche, ombre arctique (espèces marquées * — source non vérifiée). Accès par hydravion ou route de gravier. Zone 23 (attention : le réservoir est aussi revendiqué en zone 22 nord — voir l'alerte sur la fiche du réservoir).",
+   "role": "Pourvoirie du lac Ternay (hydravion)",
+   "note": "Pourvoirie Ternay, lac Ternay (53.43138, -69.09083), ~160 km au nord-ouest de Fermont. Accès uniquement par hydravion depuis Fermont ou Wabush — aucun accès routier depuis la Transtaïga. Tél. 418 222-3594.",
    "source": "Dossier v38 (Pourvoirie Ternay ; zone 23 ; Lac Justone)"
   },
   {

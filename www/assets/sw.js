@@ -1,11 +1,11 @@
-/* Service worker — Carnet de pêche Québec
+/* Service worker — Le Carnet du Pêcheur
    Met l'appli en cache pour le hors ligne et permet à Chrome (Android)
    de reconnaître la page comme une appli installable (PWA).
    Les tuiles de carte vues sont gardées sur le téléphone (hors ligne) et
    se rafraîchissent toutes seules quand le réseau est disponible. */
 "use strict";
 
-var CACHE_VERSION = "peche-v22";
+var CACHE_VERSION = "peche-v23";
 var SHELL_CACHE = CACHE_VERSION + "-shell";
 var RUNTIME_CACHE = CACHE_VERSION + "-runtime";
 
