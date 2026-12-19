@@ -354,6 +354,7 @@
           <button class="btn btn-ghost" id="riverBtn" onclick="toggleRivers()">〰️ Rivières affichées</button>
           <button class="btn btn-ghost" id="nordBtn" onclick="toggleRoutesNord()">🛣 Routes du Nord affichées</button>
           <button class="btn btn-ghost" id="dlBtn" onclick="openDlPanel()">⬇ Carte hors ligne</button>
+          <button class="btn btn-ghost" onclick="openBathyImport()">📐 Ma bathymétrie (GPX/CSV)</button>
           <label class="small" style="display:flex;align-items:center;gap:6px;padding:4px 6px;">Région
             <select id="regionSel" class="finput" style="flex:1;min-width:0;min-height:40px;padding:4px 8px;" onchange="setMapRegion(this.value)" aria-label="Filtrer la carte par région">
               <option value="">Toutes les régions</option>
@@ -404,6 +405,7 @@
           <div class="sub" data-layer="nord-fuel" onclick="toggleLegendLayer('nord-fuel')"><i style="background:#2e7d32"></i>Essence</div>
           <div class="sub" data-layer="nord-spots" onclick="toggleLegendLayer('nord-spots')"><i style="background:#f9a825"></i>Spot du Nord</div>
           <div data-layer="bathy" onclick="toggleLegendLayer('bathy')"><i style="background:#00acc1;border-radius:2px;height:4px"></i>Ligne de profondeur</div>
+          <div data-layer="bathy-perso" onclick="toggleLegendLayer('bathy-perso')"><i style="background:#0288d1"></i>Ma bathymétrie importée</div>
         </div>
       </div>
       <div class="wrap">
@@ -2346,7 +2348,7 @@
       // ==================== données locales (sur le téléphone) ====================
       const LS_KEY = "appliPecheAutonome.v1";
       let DB;
-      function blankDB(){ return { lures:[], catches:[], albums:[], coins:[], trips:[], tryList:[], spotNotes:{}, settings:{ pinceLenCm:null, pincePhoto:null, permitExpiry:null, permitPhoto:null, boatExpiry:null, boatPhoto:null, consoLog:[], theme:"auto", lastBackupAt:null, backupMark:0, rev:0, autoBackup:true, autoRev:null, autoAt:null, autoError:null, autoWhere:null } }; }
+      function blankDB(){ return { lures:[], catches:[], albums:[], coins:[], trips:[], tryList:[], spotNotes:{}, iceLog:[], bathyImports:[], settings:{ pinceLenCm:null, pincePhoto:null, permitExpiry:null, permitPhoto:null, permitPdf:null, boatExpiry:null, boatPhoto:null, consoLog:[], theme:"auto", lastBackupAt:null, backupMark:0, rev:0, autoBackup:true, autoRev:null, autoAt:null, autoError:null, autoWhere:null } }; }
       function normalizeDB(d){ return Object.assign(blankDB(), d, { settings: Object.assign(blankDB().settings, (d && d.settings) || {}) }); }
       // Lecture de l'ancien stockage (localStorage) : sert au premier démarrage et à la migration.
       function loadDB(){
@@ -2659,8 +2661,9 @@
         $("#homeTrip").innerHTML = trip
           ? `<div class="trip-banner"><h2>🎣 Sortie en cours</h2>
                <p style="margin:4px 0 12px;">${esc(trip.spotName || "Sans plan d'eau précisé")} · commencée à ${new Date(trip.startedAt).toLocaleTimeString("fr-CA",{hour:"numeric",minute:"2-digit"})} · ${DB.catches.filter(c=>c.tripId===trip.id).length} prise(s)</p>
-               <div class="btn-row"><button class="btn btn-ghost" onclick="endTrip()">Terminer</button></div></div>`
-          : `<button class="btn" style="margin-top:12px;min-height:56px;font-size:17px;" onclick="openTripSheet()">🎣 Je pars pêcher</button>`;
+               <div class="btn-row"><button class="btn btn-accent" onclick="quickCatch()">⚡ Prise rapide</button><button class="btn btn-ghost" onclick="endTrip()">Terminer</button></div></div>`
+          : `<button class="btn" style="margin-top:12px;min-height:56px;font-size:17px;" onclick="openTripSheet()">🎣 Je pars pêcher</button>
+             <button class="btn btn-accent" style="margin-top:10px;min-height:56px;font-size:17px;" onclick="quickCatch()">⚡ Prise rapide</button>`;
         renderAlerts(); renderDocs(); updateNetChip(); renderHomeSolunar();
         const recent = DB.catches.slice().sort((a,b)=>b.createdAt-a.createdAt).slice(0,3);
         $("#homeRecent").innerHTML = recent.length
@@ -2669,7 +2672,7 @@
         const s = DB.settings;
         $("#homeSettings").innerHTML = `
           <div class="kv"><span>Ma pince (étalon)</span><b>${s.pinceLenCm ? "Étalonnée · " + fmtCm(s.pinceLenCm) : "Pas encore étalonnée"}</b></div>
-          <div class="kv"><span>Permis de pêche</span><b>${s.permitExpiry ? "Expire le " + fmtDate(s.permitExpiry) : "Date non entrée"}${s.permitPhoto ? " · photo ✓" : ""}</b></div>
+          <div class="kv"><span>Permis de pêche</span><b>${s.permitExpiry ? "Expire le " + fmtDate(s.permitExpiry) : "Date non entrée"}${s.permitPhoto ? " · photo ✓" : ""}${s.permitPdf ? " · PDF ✓" : ""}</b></div>
           <div class="kv"><span>Permis de bateau</span><b>${s.boatExpiry ? "Expire le " + fmtDate(s.boatExpiry) : (s.boatPhoto ? "Photo gardée" : "Pas encore ajouté")}</b></div>
           <div class="kv"><span>Mes données</span><b>${DB.catches.length} prises · ${DB.lures.length} leurres · ${DB.coins.length} coins</b></div>
           <div class="kv"><span>Dernière sauvegarde</span><b>${s.lastBackupAt ? fmtDate(s.lastBackupAt) : "Jamais"}</b></div>
@@ -2681,7 +2684,7 @@
           <button class="btn btn-ghost" style="margin-top:10px;" onclick="exportPack()">💾 Sauvegarder mes données</button>
           <div class="btn-row" style="margin-top:12px;">
             <button class="btn btn-ghost" onclick="openCalibSheet()">${s.pinceLenCm ? "Refaire l'étalonnage" : "Étalonner ma pince"}</button>
-            <button class="btn btn-ghost" onclick="openPermitView()">${s.permitPhoto ? "🪪 Voir mon permis" : "Permis : date et photo"}</button>
+            <button class="btn btn-ghost" onclick="openPermitView()">${(s.permitPhoto || s.permitPdf) ? "🪪 Voir mon permis" : "Permis : date, photo et PDF"}</button>
           </div>
           <div class="btn-row" style="margin-top:10px;">
             <button class="btn btn-ghost" onclick="openBoatView()">${s.boatPhoto ? "⛵ Voir mon permis de bateau" : "Permis de bateau : photo"}</button>
@@ -2830,13 +2833,15 @@
         saveDB(); closeSheet(); renderHome();
         toast("Étalon enregistré : " + fmtCm(DB.settings.pinceLenCm) + " · " + fmtPo(DB.settings.pinceLenCm));
       }
-      const permitStore = { val: null, opts: { max: 1800, q: 0.82 } };   // permis : photo plus grande, pour rester lisible
+      const permitStore = { val: null, pdf: null, opts: { max: 1800, q: 0.82 } };   // permis : photo plus grande, pour rester lisible
       function openPermitSheet(){
         permitStore.val = DB.settings.permitPhoto || null;
+        permitStore.pdf = DB.settings.permitPdf || null;
         openSheet(`<h2>Mon permis de pêche</h2>
-          <p class="small">Entre la date d'expiration et garde une photo de ton permis : tu l'auras toujours sous la main en cas de contrôle, même sans réseau. L'appli te préviendra quand la date approche.</p>
+          <p class="small">Entre la date d'expiration et garde une photo ou le PDF de ton permis : tu l'auras toujours sous la main en cas de contrôle, même sans réseau. Le permis numérique est légal montré à l'écran au Québec (seuls les coupons de transport du saumon doivent être imprimés). L'appli te préviendra quand la date approche.</p>
           <label class="flabel" for="permitDate">Date d'expiration</label>
           <input class="finput" id="permitDate" type="date" value="${DB.settings.permitExpiry||""}" />
+          <button type="button" class="btn btn-ghost btn-sm" style="margin-top:8px;" onclick="setPermitExpiryMar31()">Mettre le 31 mars (fin d'année de permis)</button>
           <label class="flabel">Photo du permis</label>
           <img class="photo-preview" id="permitPreview" ${permitStore.val ? `src="${permitStore.val}"` : `style="display:none"`} alt="Photo du permis de pêche" />
           <div class="photo-pick" style="margin-top:8px;">
@@ -2844,6 +2849,12 @@
             <label class="alt">🖼 Galerie<input type="file" id="permitPhoto2" accept="image/*" style="display:none" /></label>
           </div>
           ${permitStore.val ? `<button class="btn btn-ghost" id="permitRemoveBtn" style="margin-top:10px;" onclick="removePermitPhoto()">Retirer la photo</button>` : ""}
+          <label class="flabel">PDF du permis numérique (facultatif)</label>
+          <p class="small muted" id="permitPdfLabel" style="margin:4px 0;">${permitStore.pdf ? "Un PDF est déjà gardé ✓" : "Aucun PDF gardé pour l'instant."}</p>
+          <div class="photo-pick">
+            <label>📄 Choisir le PDF<input type="file" id="permitPdf" accept="application/pdf,.pdf" style="display:none" onchange="onPermitPdf(this)" /></label>
+            ${permitStore.pdf ? '<label class="alt" onclick="removePermitPdf()">Retirer le PDF</label>' : ''}
+          </div>
           <div style="height:14px"></div>
           <button class="btn btn-accent" onclick="savePermit()">Enregistrer</button>`);
         bindPhotoInput("permitPhoto", "permitPreview", permitStore);
@@ -2858,30 +2869,34 @@
       function savePermit(){
         DB.settings.permitExpiry = $("#permitDate").value || null;
         DB.settings.permitPhoto = permitStore.val || null;
+        DB.settings.permitPdf = permitStore.pdf || null;
         saveDB(); closeSheet(); renderHome(); toast("Permis enregistré.");
         schedulePermitReminders(true);
       }
       // Affiche le permis en grand (pour un contrôle) ; sans photo, ouvre la fiche pour l'ajouter.
       function openPermitView(){
         const st = DB.settings;
-        if(!st.permitPhoto){ openPermitSheet(); return; }
+        if(!st.permitPhoto && !st.permitPdf){ openPermitSheet(); return; }
         const pi = permitInfo();
         openSheet(`<h2>Mon permis de pêche</h2>
-          ${pi ? `<p class="small" style="margin:0 0 8px;">${pi.days < 0 ? "⚠ Expiré le " : "Expire le "}<b>${fmtDate(pi.date)}</b></p>` : ""}
-          <img src="${st.permitPhoto}" alt="Photo de mon permis de pêche" style="width:100%;border-radius:12px;" />
+          ${pi ? `<p class="small" style="margin:0 0 8px;">${pi.days < 0 ? "⚠ Expiré le " : "Expire le "}<b>${fmtDate(pi.date)}</b>${pi.days >= 0 ? " (dans " + pi.days + " jour" + (pi.days > 1 ? "s" : "") + ")" : ""}</p>` : ""}
+          ${st.permitPhoto ? `<img src="${st.permitPhoto}" alt="Photo de mon permis de pêche" style="width:100%;border-radius:12px;cursor:zoom-in;" onclick="openPhotoFullscreen(DB.settings.permitPhoto, 'Mon permis de pêche')" />
+          <p class="small muted" style="margin:6px 0 0;">Touche la photo pour l'afficher plein écran, en cas de contrôle.</p>` : ""}
+          ${st.permitPdf ? `<button class="btn btn-accent" style="margin-top:12px;" onclick="openPermitPdf()">📄 Ouvrir le PDF du permis</button>` : ""}
+          <p class="small muted" style="margin-top:10px;">Permis numérique légal à l'écran au Québec — seuls les coupons de transport du saumon doivent être imprimés.</p>
           <div class="btn-row" style="margin-top:12px;"><button class="btn btn-ghost" onclick="openPermitSheet()">Modifier</button><button class="btn" onclick="closeSheet()">Fermer</button></div>`);
       }
 
       // ==================== prises : liste et fiche ====================
       let albumFilter = "all";
       function catchItemHtml(c){
-        return `<button class="item" onclick="openCatchPage('${c.id}')">
+        return `<button class="item" onclick="${c.draft ? "openCatchForm({editId:'" + c.id + "'})" : "openCatchPage('" + c.id + "')"}">
           ${c.photo ? `<img class="thumb" src="${c.photo}" alt="Photo de la prise : ${esc(c.species)}" />` : `<span class="thumb" style="display:flex;align-items:center;justify-content:center;font-size:28px;">🐟</span>`}
           <span class="grow"><span class="t">${esc(c.species)}</span><br/>
           <span class="small muted">${esc(c.spotName||"Sans plan d'eau")} · ${fmtDate(c.date)}</span><br/>
           ${c.lengthCm ? `<span class="badge">${fmtTaille(c.lengthCm)}</span>` : `<span class="badge badge-warn">Grandeur à compléter</span>`}
           ${c.refMissing ? `<span class="badge badge-warn">Référence manquante</span>` : ""}
-          ${c.released ? `<span class="badge">Remis à l'eau</span>` : ""}</span>
+          ${c.released ? `<span class="badge">Remis à l'eau</span>` : ""}${c.draft ? `<span class="badge badge-warn">⚡ À compléter</span>` : ""}</span>
           <span style="font-size:20px;color:var(--muted);">›</span></button>`;
       }
       function renderCatches(){
@@ -2892,7 +2907,8 @@
           <div class="btn-row" style="margin-top:10px;">
             <button class="btn btn-ghost btn-sm" onclick="openAlbumForm()">＋ Nouvel album</button>
             ${albumFilter!=="all" && albumFilter!=="none" ? `<button class="btn btn-ghost btn-sm" onclick="renameAlbum()">Renommer l'album</button><button class="btn btn-ghost btn-sm" onclick="deleteAlbum()">Supprimer l'album</button>` : ""}
-            <button class="btn btn-accent btn-sm" style="margin-left:auto;" onclick="openCatchForm({})">＋ Prise</button>
+            <button class="btn btn-ghost btn-sm" style="margin-left:auto;" onclick="quickCatch()">⚡ Rapide</button>
+            <button class="btn btn-accent btn-sm" onclick="openCatchForm({})">＋ Prise</button>
           </div>`;
         let list = DB.catches.slice().sort((a,b)=>b.createdAt-a.createdAt);
         if(albumFilter==="none") list = list.filter(c=>!c.albumId);
@@ -3096,8 +3112,9 @@
           <div class="chips" id="cfSpeciesChips">${suggestions.map(s=>`<button type="button" class="chip ${catchForm.species===s.replace(/\*$/,"")?"on":""}" onclick="pickSpecies(this,'${esc(s.replace(/\*$/,"")).replace(/'/g,"\\'")}')">${esc(s)}</button>`).join("")}</div>
           <label class="flabel" for="cfSpecies">Espèce</label>
           <input class="finput" id="cfSpecies" value="${esc(catchForm.species)}" placeholder="Ex. : Doré jaune" autocomplete="off" />
+          <div id="cfVerdict"></div>
           <label class="flabel" for="cfSpot">Plan d'eau</label>
-          <input class="finput" id="cfSpot" value="${esc(defaultSpot)}" placeholder="Où l'as-tu pêché ?" autocomplete="off" oninput="renderCfSpotList()" onchange="catchForm.spotName=this.value;refreshSpeciesChips()" />
+          <input class="finput" id="cfSpot" value="${esc(defaultSpot)}" placeholder="Où l'as-tu pêché ?" autocomplete="off" oninput="renderCfSpotList()" onchange="catchForm.spotName=this.value;refreshSpeciesChips();updateCfVerdict()" />
           <div id="cfSpotList" style="margin-top:8px"></div>
           <label class="flabel">Grandeur (facultative)</label>
           <div class="seg" id="cfSizeMode">
@@ -3140,12 +3157,15 @@
         else setSizeMode("plus-tard");
         document.querySelectorAll("#cfSizeMode button").forEach(b=>b.addEventListener("click", ()=>setSizeMode(b.dataset.m)));
         $("#cfLure").addEventListener("change", e=>{ $("#cfNewLure").style.display = e.target.value==="__new__" ? "block" : "none"; });
-        $("#cfSpecies").addEventListener("input", updateCfPoidsEstime);
+        $("#cfSpecies").addEventListener("input", () => { updateCfPoidsEstime(); if(typeof updateCfVerdict === "function") updateCfVerdict(); });
+        $("#cfDate").addEventListener("change", updateCfVerdict);
+        $("#cfReleased").addEventListener("change", updateCfVerdict);
         const po = $("#cfPo"), cm = $("#cfCm");
-        po.addEventListener("input", ()=>{ cm.value = po.value ? Math.round(parseFloat(po.value)*2.54*10)/10 : ""; updateCfPoidsEstime(); });
-        cm.addEventListener("input", ()=>{ po.value = cm.value ? Math.round(parseFloat(cm.value)/2.54*10)/10 : ""; updateCfPoidsEstime(); });
+        po.addEventListener("input", ()=>{ cm.value = po.value ? Math.round(parseFloat(po.value)*2.54*10)/10 : ""; updateCfPoidsEstime(); if(typeof updateCfVerdict === "function") updateCfVerdict(); });
+        cm.addEventListener("input", ()=>{ po.value = cm.value ? Math.round(parseFloat(cm.value)/2.54*10)/10 : ""; updateCfPoidsEstime(); if(typeof updateCfVerdict === "function") updateCfVerdict(); });
         showCfMeasure();
         updateCfPoidsEstime();
+        if(typeof updateCfVerdict === "function") updateCfVerdict();
       }
       function showCfMeasure(){
         const z = $("#cfMeasureZone"); if(!z) return;
@@ -3193,7 +3213,7 @@
         const spInp = $("#cfSpecies"); if(spInp && snap.species) spInp.value = snap.species; if(spInp) spInp.addEventListener("input", updateCfPoidsEstime);
         const spotInp = $("#cfSpot"); if(spotInp && snap.spot) spotInp.value = snap.spot;
         const po = $("#cfPo"), cm = $("#cfCm");
-        if(po && cm){ po.addEventListener("input", ()=>{ cm.value = po.value ? Math.round(parseFloat(po.value)*2.54*10)/10 : ""; updateCfPoidsEstime(); }); cm.addEventListener("input", ()=>{ po.value = cm.value ? Math.round(parseFloat(cm.value)/2.54*10)/10 : ""; updateCfPoidsEstime(); }); }
+        if(po && cm){ po.addEventListener("input", ()=>{ cm.value = po.value ? Math.round(parseFloat(po.value)*2.54*10)/10 : ""; updateCfPoidsEstime(); if(typeof updateCfVerdict === "function") updateCfVerdict(); }); cm.addEventListener("input", ()=>{ po.value = cm.value ? Math.round(parseFloat(cm.value)/2.54*10)/10 : ""; updateCfPoidsEstime(); if(typeof updateCfVerdict === "function") updateCfVerdict(); }); }
         if(use && measureState.cm){
           setSizeMode("pince");
           $("#cfCm").value = measureState.cm; $("#cfPo").value = Math.round(measureState.cm/2.54*10)/10;
@@ -3201,12 +3221,13 @@
         }
         showCfMeasure();
         updateCfPoidsEstime();
+        if(typeof updateCfVerdict === "function") updateCfVerdict();
       }
       function pickSpecies(btn, name){
         $("#cfSpecies").value = name; catchForm.species = name;
         document.querySelectorAll("#cfSpeciesChips .chip").forEach(ch=>ch.classList.remove("on"));
         btn.classList.add("on");
-        updateCfPoidsEstime();
+        updateCfPoidsEstime(); if(typeof updateCfVerdict === "function") updateCfVerdict();
       }
       // Re-rend les pastilles d'espèces quand le plan d'eau change : avant,
       // elles n'étaient rendues qu'à l'ouverture du formulaire (bogue v18).
@@ -3227,6 +3248,7 @@
         });
         const lab = box.previousElementSibling;
         if(lab && lab.tagName === "LABEL") lab.textContent = spot ? "Espèces connues à " + catchForm.spotName : "Espèces du Québec — touche pour choisir";
+        if(typeof updateCfVerdict === "function") updateCfVerdict();
       }
       // ==================== guide d'identification hors ligne ====================
       // Aucune photo n'est envoyée nulle part : l'utilisateur répond à 6 questions sur ce qu'il
@@ -3452,7 +3474,7 @@
         };
         if(catchForm.editId){
           const c = DB.catches.find(x=>x.id===catchForm.editId);
-          if(c){ Object.assign(c, data); if(!data.photo && c.photo) c.photo = c.photo; }
+          if(c){ Object.assign(c, data); delete c.draft; if(!data.photo && c.photo) c.photo = c.photo; }
           saveDB(); measureState.cm = null; closeSheet(); openCatchPage(catchForm.editId);
           toast("Prise mise à jour.");
           return;
@@ -4433,6 +4455,7 @@
           sunrise: tp(data.daily && data.daily.sunrise && data.daily.sunrise[0]), sunset: tp(data.daily && data.daily.sunset && data.daily.sunset[0]),
           tempMinC: data.daily && data.daily.temperature_2m_min ? Math.round(data.daily.temperature_2m_min[0]) : null,
           tempMaxC: data.daily && data.daily.temperature_2m_max ? Math.round(data.daily.temperature_2m_max[0]) : null };
+        if(ls && ls.pressureHpa != null && Date.now() - ls.t > 30*60000) w.prevPressureHpa = ls.pressureHpa;
         w.t = Date.now(); w.stale = false; weatherCache[key] = w; weatherLsSave(key, w);
         return w;
       }
@@ -5035,13 +5058,88 @@
       const WADE_IDX = new Set(WADE_SPOTS.map(w => w.i));
 
 // Pêche sur glace — accès vérifiés (Allons pêcher, champ pecheDhiver, récupéré le 2026-12-02).
-// 198 accès rattachés à 130 plans d’eau du catalogue. Généré par build_ice.js — ne pas éditer à la main.
+// 214 accès rattachés à 131 plans d’eau du catalogue. Généré par build_ice.js — ne pas éditer à la main.
 // ICE_SP : noms des espèces (indices dans sp). p:1 = accès payant (absent = non payant). c = commentaire Allons pêcher.
 // u:1 = rattachement incertain (à confirmer) — l'appli l'indique dans la fiche du plan d'eau.
-// Le filtre = uniquement ICE_IDX (pas de règle par nom). Voir RAPPORT-PECHE-GLACE.md.
+// Le filtre = ICE_IDX (accès vérifiés + plans d'eau ouverts selon le règlement ci-dessous).
 const ICE_SP = ["Achigan à grande bouche","Achigan à petite bouche","Alose savoureuse","Anguille d'Amérique","Bar rayé","Barbotte brune","Barbue des rivières","Baret","Brochet maillé","Capelan","Carpe allemande","Chevalier cuivré","Cisco de lac","Crapet de roche","Crapet soleil","Doré jaune","Doré noir","Éperlan arc-en-ciel","Esturgeon jaune","Grand brochet","Grand corégone","Lotte","Malachigan","Maquereau","Marigane noire","Maskinongé","Meunier noir","Morue franche","Morue ogac","Omble chevalier","Omble de fontaine","Ouananiche","Ouitouche","Perchaude","Poulamon atlantique","Saumon chinook","Saumon coho","Sébaste","Touladi","Truite arc-en-ciel","Truite brune"];
 const ICE_SPOTS = [{"n":"Lac Saint-Pierre","l":"Baie-du-Febvre","i":0,"la":46.15992,"ln":-72.75583,"sp":[1,15,16,18,5],"c":"En été, l'eau est peu profonde. Vérifier la profondeur de l'eau au site Internet :\nhttp://www.niveauxdeau.gc.ca/fra/station?sid=15975"},{"n":"Lac St-Pierre","l":"Fleuve St-Laurent","i":0,"la":46.17508,"ln":-72.86407,"sp":[19],"c":"Pourvoirie avec hébergement pour pêche hivernale sur le lac St-Pierre","p":1},{"n":"Lac Menphrémagog","l":"Orford","i":4,"la":45.32125,"ln":-72.18018,"p":1},{"n":"Lac St-Jean","l":"Saint-Prime","i":7,"la":48.60049,"ln":-72.32338,"sp":[15,19,33,21,5,31],"c":"5,$ mise à l'eau, 7,$vidange essence disponible","p":1},{"n":"Lac St-Jean","l":"Mashteuiatsh","i":7,"la":48.57165,"ln":-72.22653,"sp":[15,19,33,21,5,31]},{"n":"Lac St-Jean","l":"Roberval","i":7,"la":48.53588,"ln":-72.2161,"sp":[15,19,33,21,5,31],"c":"Besoin d'une camionnette 4x4"},{"n":"Lac St-Jean","l":"Roberval","i":7,"la":48.5271,"ln":-72.22215,"sp":[15,19,33,21,5,31]},{"n":"Lac St-Jean","l":"Roberval","i":7,"la":48.51949,"ln":-72.22,"sp":[15,19,33,21,5,31],"c":"Essence disponible"},{"n":"Lac St-Jean","l":"Chambord","i":7,"la":48.4393,"ln":-72.04856,"sp":[15,19,33,21,5,31]},{"n":"Lac Saint-Louis","l":"Beauharnois","i":8,"la":45.31899,"ln":-73.85936,"sp":[33,19,15,25,16,0,1,35,36,40]},{"n":"Lac St-Louis","l":"Notre-Dame-de-l'Île-Perrot","i":8,"la":45.38907,"ln":-73.90163,"sp":[33,19,15,25,16,0,1],"c":"Location de chaloupe"},{"n":"Lac St-Louis","l":"L'Île-Perrot","i":8,"la":45.39949,"ln":-73.94763,"sp":[33,19,15,25,16,0,1],"c":"Accès limité aux résidents seulement."},{"n":"Lac St-Louis","l":"Melocheville","i":8,"la":45.31887,"ln":-73.9282,"sp":[16,40,0,5,25,18,1,2,19,35],"c":"Il y a deux descente a cette endroit les deux ont des quais sont situé a environ 500 pieds une de l'autre , éclairage de nuit"},{"n":"Baie St-François","l":"Salaberry-de-Valleyfield","i":9,"la":45.25588,"ln":-74.14193,"sp":[33,19,0,1,25,15],"c":"Bateau seulement, pêche interdite dans la marina.","p":1},{"n":"Baie St-François","l":"Salaberry-de-Valleyfield","i":9,"la":45.25427,"ln":-74.14853,"sp":[33,19,0,1,25,15],"p":1},{"n":"Lac Brome","l":"Lac-Brome","i":11,"la":45.27614,"ln":-72.5072,"sp":[8,33,14,1,15],"c":"Domaine de l'Érable","p":1},{"n":"Lac Aylmer","l":"Disraeli","i":14,"la":45.89799,"ln":-71.35716,"sp":[19,15,1,25,30]},{"n":"Lac Aylmer","l":"Disraeli","i":14,"la":45.89901,"ln":-71.34962,"sp":[19,15,1,25,30],"c":"Descente $5    carte de membre $25,","p":1},{"n":"Lac Aylmer","l":"Beaulac-Garthby","i":14,"la":45.83295,"ln":-71.37875,"sp":[19,15,1,25,30]},{"n":"Lac Aylmer","l":"Beaulac","i":14,"la":45.83314,"ln":-71.3786,"sp":[8,10,15,33]},{"n":"Lac Pohénégamook","l":"Pohénégamook","i":18,"la":47.45796,"ln":-69.23952,"sp":[30,38,31],"c":"Marina, poubelles et bacs de recyclage, la vitesse des bateaux est limitée 70 km/h (voir photo de la pancarte)"},{"n":"Lac Kipawa","l":"Laniel","i":20,"la":47.04196,"ln":-79.26946,"sp":[15,19,20,38],"c":"Dans le village"},{"n":"Lac Témiscamingue","l":"Ville-Marie","i":21,"la":47.32952,"ln":-79.44393,"sp":[1,15,18,19],"c":"Marina","p":1},{"n":"Lac Abitibi","l":"Roquemaure","i":22,"la":48.63398,"ln":-79.49551,"sp":[15,19,22],"c":"Située sur le site du Camping\nLe camping appartient à la municipalité","p":1},{"n":"Lac Abitibi","l":"Clerval","i":22,"la":48.68478,"ln":-79.48671,"sp":[15,19,22],"c":"Île Népawa\nPersonne qui a l'information :\n333-6501\nMario Boutin\nMunicipalité ou comité des sports\nPasser par Mancebourg"},{"n":"Lac Abitibi","l":"Clerval","i":22,"la":48.7197,"ln":-79.4629,"sp":[15,19,22]},{"n":"Baie Clément","l":"Gatineau","i":24,"la":45.53163,"ln":-75.45697,"sp":[19,15,16,33],"c":"Marigane noire","p":1},{"n":"Rivière des Outaouais","l":"Papineauville","i":24,"la":45.61262,"ln":-75.01466,"sp":[19,15,16,25,1,0,5,18]},{"n":"Rivière des Outaouais","l":"Gatineau","i":24,"la":45.43189,"ln":-75.70726,"sp":[6,16,0,5,33,25,18,21,1,19],"c":"C'est dans le parc Jacques Cartier, il y a une grosse Marina, voici le site Web officiel : http://www.hullmarina.ca/","p":1},{"n":"Lac Mékinac","l":"Trois-Rives","i":42,"la":46.9765,"ln":-72.6526,"sp":[19,33,21,5,25,31],"c":"Camping Mis-Mek : 819-646-5442 ou 819-646-5686.","p":1},{"n":"Lac Edouard","l":"Lac-Édouard","i":45,"la":47.66293,"ln":-72.27532,"sp":[30,33],"c":"Stationnement de l'autre côté de la rue."},{"n":"Rivière des Milles Iles","l":"Laval","i":52,"la":45.55725,"ln":-73.87091,"sp":[19,33,1,15],"c":"Berge des Goélands"},{"n":"Lac Kénogami","l":"Saguenay","i":65,"la":48.34317,"ln":-71.38058,"sp":[17]},{"n":"Fjord du Saguenay (Anse St-Jean)","l":"L'Anse-Saint-Jean","i":63690,"la":48.24442,"ln":-70.17954,"sp":[30,17,27,37,28,4],"c":"Rampe difficile d'accès à marée basse"},{"n":"Fjord du Saguenay (La Baie)","l":"Saguenay","i":63690,"la":48.3244,"ln":-70.83942,"sp":[30,17,27,37,28,4],"c":"2$/véhicules pour accéder aux glaces. Service de location de cabanes de pêche","p":1},{"n":"Fjord du Saguenay (La Baie)","l":"Saguenay","i":63690,"la":48.35622,"ln":-70.8649,"sp":[30,17,27,37,28,4],"c":"2$/véhicules pour accéder aux glaces. Service de location de cabanes de pêche","p":1},{"n":"Fjord du Saguenay (La Baie)","l":"Saguenay","i":63690,"la":48.3358,"ln":-70.80052,"sp":[17,30],"c":"2$/véhicules pour accéder aux glaces","p":1},{"n":"Fjord du Saguenay (St-Fulgence)","l":"Saint-Fulgence","i":63690,"la":48.44562,"ln":-70.89173,"sp":[30,17,27,37,28,4],"c":"Rampe non-accessible à marée basse. Pêche à gué à l'omble de fontaine sur la flèche littorale"},{"n":"Fjord du Saguenay (Ste-Rose)","l":"Sainte-Rose-du-Nord","i":63690,"la":48.38392,"ln":-70.58791,"sp":[30,17,27,37,28,4],"c":"Accès à la rampe au coût de 5$ ou carte annuelle de 25$","p":1},{"n":"Lac Vert","l":"Hébertville","i":67,"la":48.36068,"ln":-71.63698,"sp":[30,17],"c":"Pêche en hiver besoin permis pour cabane"},{"n":"Lac de Commissaires","l":"Lac-Bouchette","i":68,"la":48.20203,"ln":-72.24193,"sp":[30,21,32]},{"n":"Rivière Péribonka","l":"Sainte-Monique","i":69,"la":48.73812,"ln":-71.86679,"sp":[15,19,33,21,5]},{"n":"Rivière Péribonka","l":"L'Ascension-de-Notre-Seigneur","i":69,"la":48.74271,"ln":-71.62329,"sp":[15,19,17]},{"n":"Lac des Aigles","l":"Lac-des-Aigles","i":71,"la":47.98738,"ln":-68.67774,"sp":[30],"c":"Quai, tables de pique-nique, bancs, jeux pour enfants, balançoires, cabane à louer sur terre pour l'hiver"},{"n":"Lac Humqui","l":"Saint-Zénon-du-Lac-Humqui","i":72,"la":48.30705,"ln":-67.57855,"sp":[30,38],"c":"Quai flottant l'été, balançoires, tables de pique-nique, poubelles, toilettes"},{"n":"Baie-des-Chaleurs","l":"Nouvelle","i":76,"la":48.0989,"ln":-66.34646,"sp":[23,17,27],"c":"Pêche hiver à l'éperlan arc-en-ciel"},{"n":"Lac Chibougamau ouest","l":"Chibougamau","i":83,"la":49.89985,"ln":-74.22934,"sp":[15,19,21,38,30,20,33,12]},{"n":"Lac Opasatica","l":"Rouyn-Noranda","i":87,"la":48.0749,"ln":-79.27068,"sp":[1,15,19,33],"c":"Camping Clin d'oeil"},{"n":"Lac Opasatica","l":"Rouyn-Noranda","i":87,"la":48.05568,"ln":-79.30456,"sp":[1,15,19,33],"p":1},{"n":"Lac Simard","l":"Laforce","i":88,"la":47.53618,"ln":-78.72988,"sp":[5,15,18,19,20,33],"c":"Contient aussi laquaiche argenté, Baie Klock","p":1},{"n":"Lac Malartic","l":"Rivière-Héva","i":89,"la":48.25644,"ln":-78.16058,"sp":[15,19,20,33]},{"n":"Lac Preissac","l":"Preissac","i":91,"la":48.28461,"ln":-78.44956,"sp":[1,15,18,19],"c":"Accès du lac Chassignol également"},{"n":"Lac Duparquet","l":"Duparquet","i":92,"la":48.49001,"ln":-79.2309,"sp":[5,15,19,33]},{"n":"Lac Macamic","l":"Macamic","i":93,"la":48.75608,"ln":-78.99559,"sp":[15,19,33]},{"n":"Lac Magog","l":"Magog","i":97,"la":45.2879,"ln":-72.05512},{"n":"Lac Magog","l":"Sherbrooke","i":97,"la":45.33486,"ln":-72.02388,"sp":[40,33,1,19,38,15,14,39,8,13],"c":"Plage municipale de Deauville"},{"n":"Lac Brompton","l":"Racine","i":98,"la":45.44231,"ln":-72.14996,"p":1},{"n":"Lac McGregor","l":"Val-des-Monts","i":136,"la":45.65026,"ln":-75.67943,"sp":[19,38,1],"p":1},{"n":"Rivère St-Maurice","l":"Saint-Roch-de-Mékinac","i":145,"la":46.83702,"ln":-72.76286,"sp":[15,19,16,33,5,13,25,1],"c":"Mise à l'eau facile avec une remorque."},{"n":"Rivière St-Maurice","l":"Saint-Étienne-des-Grès","i":145,"la":46.44795,"ln":-72.74411,"sp":[15,1,19,16,25,33,5,40]},{"n":"Rivière St-Maurice","l":"La Tuque","i":145,"la":47.74873,"ln":-72.87663,"sp":[15,19,16,33,5],"c":"Devant le barrage La Trenche."},{"n":"Rivière St-Maurice","l":"La Tuque","i":145,"la":47.5075,"ln":-72.78706,"sp":[15,19,16,33,5,13],"c":"Petit stationnement pour 3-4 camions avec remorque."},{"n":"Rivière St-Maurice","l":"La Tuque","i":145,"la":47.56091,"ln":-72.83953,"sp":[15,19,16,33,5,13],"c":"Derrière le barrage Beaumont. Mise à l'eau facile avec une remorque."},{"n":"Rivière St-Maurice","l":"La Tuque","i":145,"la":47.42879,"ln":-72.79531,"sp":[15,19,16,33,5,13,25,1],"c":"Stationnement prévu en bordure de la rue."},{"n":"Rivière St-Maurice","l":"Saint-Roch-de-Mékinac","i":145,"la":46.78402,"ln":-72.78596,"sp":[15,19,16,33,5,13,25,1],"c":"20$/jour.  Gratuit pour les résidents de la municipalité.","p":1},{"n":"Rivière St-Maurice","l":"Grandes-Piles","i":145,"la":46.68702,"ln":-72.73022,"sp":[15,19,16,33,5,13,25,1],"c":"10$/chaloupe, 35$/bateau et motomarine. Grauit pour les résidents de la municipalité.","p":1},{"n":"Rivière St-Maurice","l":"Shawinigan","i":145,"la":46.69044,"ln":-72.73713,"sp":[15,19,16,33,5,13,25,1],"c":"Stationnement à voir avec la marina Gélinas."},{"n":"Rivière St-Maurice","l":"Trois-Rives","i":145,"la":46.87108,"ln":-72.86867,"sp":[15,19,16,33,5,13,25,1]},{"n":"Rivière St-Maurice","l":"Trois-Rives","i":145,"la":46.90573,"ln":-72.93001,"sp":[15,19,16,33,5,13,25,1],"c":"Stationnement de l'autre côté de la rue."},{"n":"Rivière St-Maurice","l":"Trois-Rives","i":145,"la":46.99306,"ln":-72.9157,"sp":[15,19,16,33,5,13,25,1]},{"n":"Rivière St-Maurice","l":"Shawinigan","i":145,"la":46.53466,"ln":-72.75387,"sp":[39,1,15,19,16,25,5,33,13,40],"c":"10$/jour. Contacter le parc de l'île Melville : 1-866-536-7155.","p":1},{"n":"Rivière St-Maurice","l":"Shawinigan","i":145,"la":46.5293,"ln":-72.74802,"sp":[39,1,15,19,16,25,5,33,13,40],"c":"Stationnement en bordure de route."},{"n":"Rivière St-Maurice","l":"Shawinigan","i":145,"la":46.57132,"ln":-72.6969,"sp":[0,15,39,19,16,25,5,33,13,40],"c":"Table de pique-nique et toilette sur place."},{"n":"Rivière St-Maurice","l":"Notre-Dame-du-Mont-Carmel","i":145,"la":46.5202,"ln":-72.67415,"sp":[15,1,19,16,25,33,39,5,40]},{"n":"Rivière St-Maurice","l":"Shawinigan","i":145,"la":46.5836,"ln":-72.68326,"sp":[15,1,19,16,25,33,39,5,40],"c":"Petit stationnement."},{"n":"Rivière St-Maurice","l":"Saint-Mathieu-du-Parc","i":145,"la":46.6031,"ln":-72.88229,"sp":[39,1,15,19,16,25,5,33,13,40]},{"n":"Rivière St-Maurice","l":"Saint-Boniface","i":145,"la":46.52848,"ln":-72.78148,"sp":[15,1,19,16,25,33,39,5,40],"c":"Mise à l'eau facile avec une remorque."},{"n":"Rivière St-Maurice","l":"Shawinigan","i":145,"la":46.61021,"ln":-72.67286,"sp":[15,1,19,16,25,33,39,5,40]},{"n":"Rivière St-Maurice","l":"Île St-Qentin Trois-Rivières","i":145,"la":46.35368,"ln":-72.52247,"c":"Cette rampe de mise à l'eau appartient à la ville de Trois-Rivières et est payante","p":1},{"n":"Rivière St-Maurice","l":"Shawinigan","i":145,"la":46.55941,"ln":-72.72331,"sp":[15,1,19,16,25,33,39,5,40]},{"n":"Lac-à-Lacroix","l":"Métabetchouan--Lac-à-la-Croix","i":275,"la":48.4073,"ln":-71.7827,"sp":[19,33,5]},{"n":"Lac Cadillac","l":"Rivière-Héva","i":506,"la":48.27294,"ln":-78.24216,"sp":[5,15,19,20,33]},{"n":"Lac Kénogami","l":"Hébertville","i":1460,"la":48.35512,"ln":-71.55644,"sp":[30,29,17]},{"n":"Lac Kipawa","l":"Kipawa","i":1461,"la":46.77818,"ln":-78.98081,"sp":[15,19,20,38],"c":"Stationnement payant"},{"n":"Réservoir Blanc","l":"La Tuque","i":2178,"la":47.7986,"ln":-72.97358,"sp":[15,19,16,33,20],"c":"Derrière le barrage Rapide-Blanc."},{"n":"Réservoir Manic 2","l":"Rivière-aux-Outardes","i":2198,"la":49.33049,"ln":-68.38547,"sp":[19,20,38],"c":"Descente assez abrupte, besoin d'un 4X4."},{"n":"Rivière Louvicourt","l":"Val-d'Or","i":2372,"la":48.07434,"ln":-77.38217,"c":"Donne accès au Lac Endormi","p":1},{"n":"Rivière Portneuf","l":"Portneuf-sur-Mer","i":2421,"la":48.63939,"ln":-69.09445,"sp":[17,9],"c":"Caplan vers le 20 mai, camping payant"},{"n":"Lac Boissonneault","l":"St-Claude","i":2912,"la":45.59819,"ln":-71.91376,"p":1},{"n":"Lac Fontbonne","l":"Preissac","i":3666,"la":48.36988,"ln":-78.42245,"c":"Poubelle"},{"n":"Lac Leslie","l":"Otter Lake","i":3963,"la":45.86329,"ln":-76.53056,"sp":[38,1]},{"n":"Lac Mourier","l":"Rivière-Héva","i":4138,"la":47.98312,"ln":-78.13312,"sp":[33],"c":"Position approx/Auberge\nT 819 757-6888\nT 819 824-1987"},{"n":"Baie Moise, Lac St-Jean","l":"Alma","i":4388,"la":48.59896,"ln":-71.76769,"sp":[15,19,5,33,31]},{"n":"Lac St-Jean","l":"Desbiens","i":4388,"la":48.41917,"ln":-71.96392,"sp":[15,19,33,21,5,31]},{"n":"Lac St-Jean","l":"Métabetchouan--Lac-à-la-Croix","i":4388,"la":48.43046,"ln":-71.87882,"sp":[15,19,33,21,5,31]},{"n":"Lac St-Jean","l":"Saint-Gédéon","i":4388,"la":48.47961,"ln":-71.79324,"sp":[15,19,33,21,5,31]},{"n":"Lac St-Jean","l":"Saint-Gédéon","i":4388,"la":48.54354,"ln":-71.78335,"sp":[15,19,33,21,5,31]},{"n":"Lac St-Jean","l":"Saint-Henri-de-Taillon","i":4388,"la":48.65802,"ln":-71.81537,"sp":[15,19,33,21,5,31]},{"n":"Lac Bellot","l":"Rouyn-Noranda","i":5625,"la":48.32164,"ln":-78.5591,"sp":[15,19,33],"c":"Donne accès au Lac La Pause et au Lac Patrice"},{"n":"Lac Blanchette","l":"Cloridorme","i":5653,"la":49.09484,"ln":-64.76226,"sp":[30]},{"n":"Lac Croche","l":"Montpellier","i":6060,"la":45.93432,"ln":-75.17725,"sp":[30]},{"n":"Lac Fiedmont","l":"Barraute","i":7198,"la":48.38893,"ln":-77.65315,"sp":[15,19,20,33]},{"n":"Lac Hervé","l":"Rouyn-Noranda","i":7451,"la":48.33546,"ln":-78.86125,"c":"Aussi appelé Lac Savard"},{"n":"Lac Petit Bras","l":"Baie-Comeau","i":8405,"la":49.22516,"ln":-68.23326,"sp":[30,33],"c":"À 3km de la route 138"},{"n":"Lac Robertson","l":"Taschereau","i":8565,"la":48.65522,"ln":-78.68436,"sp":[33],"c":"Côté Sud du lac"},{"n":"Lac de L'Indienne  (Pourvoirie )","l":"Outaouais","i":8790,"la":46.01896,"ln":-76.57196,"sp":[38]},{"n":"Petit Lac St François","l":"Saint-Joseph-de-Coleraine","i":9421,"la":45.99217,"ln":-71.27998,"sp":[19,15,1,30],"c":"Contacter municipalité pour clé (dépôt $20,)","p":1},{"n":"Rivière Ashuapmushuan","l":"Saint-Félicien","i":9559,"la":48.65083,"ln":-72.44213,"sp":[15,19,33,21,5]},{"n":"Rivière Ashuapmushuan","l":"Saint-Félicien","i":9559,"la":48.65359,"ln":-72.43736,"sp":[15,19,33,21,5],"c":"Payant la nuit"},{"n":"Rivière Hall","l":"Sept-Îles","i":9801,"la":50.23821,"ln":-66.51691,"sp":[30,17],"c":"Éperlan période hivernale, situé au km 985"},{"n":"Rivière Sainte-Anne","l":"Sainte-Anne-de-la-Pérade","i":10023,"la":46.57144,"ln":-72.20559,"sp":[34,15,19,16,33,5]},{"n":"Lac Abitibi","l":"Palmarolle","i":10268,"la":48.6924,"ln":-79.25736,"sp":[15,19,22],"c":"Plage Rotary","p":1},{"n":"Lac Bousquet","l":"Rouyn-Noranda","i":10660,"la":48.21658,"ln":-78.64865,"sp":[14,15,19,33]},{"n":"Lac Champlain ( Baie  de Venise )","l":"Venise-en-Québec","i":10911,"la":45.08257,"ln":-73.14902,"sp":[19,33,31]},{"n":"Lac Champlain ( Baie Missisquoi )","l":"Saint-Armand","i":10911,"la":45.03984,"ln":-73.07834,"sp":[19,33,31],"p":1},{"n":"Lac Champlain ( Baie Missisquoi )","l":"Saint-Georges-de-Clarenceville","i":10911,"la":45.03639,"ln":-73.17265,"sp":[19,33,31],"c":"Chez Lachance (Pourvoirie)","p":1},{"n":"Lac Champlain ( Baie Missisquoi )","l":"Saint-Georges-de-Clarenceville","i":10911,"la":45.01716,"ln":-73.18956,"sp":[19,33,31],"c":"Chez Miller (Pourvoirie)"},{"n":"Lac  Abénaki","l":"Sainte-Aurélie","i":11602,"la":46.17528,"ln":-70.36316,"sp":[30,33],"c":"Lavage $15"},{"n":"Lac Flavrian","l":"Rouyn-Noranda","i":12399,"la":48.31292,"ln":-79.21188,"sp":[33],"c":"Centre plein air du lac Flavrian"},{"n":"Lac Frontière","l":"Lac-Frontière","i":12452,"la":46.69906,"ln":-70.00184,"sp":[25,30]},{"n":"Lac Kinojévis","l":"Rouyn-Noranda","i":12912,"la":48.01066,"ln":-78.90747,"sp":[15,18,19,20,33]},{"n":"Lac Kinojévis","l":"Rouyn-Noranda","i":12912,"la":48.09849,"ln":-78.86589,"sp":[15,18,19,20,33]},{"n":"Lac Renault","l":"Rouyn-Noranda","i":13791,"la":48.18379,"ln":-79.27385,"sp":[33]},{"n":"Lac Sabourin","l":"Val-d'Or","i":13860,"la":47.96956,"ln":-77.65776,"sp":[15,19,20,33],"c":"Affiche Risqués\nSitué entre les propriétés #320 & #328\nStationnement à l'entrée de l'accès\nCamping interdit"},{"n":"Rivière des Outaouais","l":"Rigaud","i":14680,"la":45.50726,"ln":-74.33677,"sp":[33,15,5,19,16,2,24]},{"n":"Rivière des Outaouais","l":"Parc de l'Ile-Bray","i":14680,"la":45.37786,"ln":-74.0088,"sp":[1,3,6,15,18,19,21,22,25,33]},{"n":"Rivière des petites Bergeronnes","l":"Les Bergeronnes","i":14682,"la":48.2413,"ln":-69.5974,"sp":[17],"c":"Route 138 entre Bergeronnes et Tadoussac"},{"n":"Rivière des Rapides","l":"Sept-Îles","i":14700,"la":50.26923,"ln":-66.4586,"sp":[30,17],"c":"Éperlan période hivernale"},{"n":"Rivière Mistassini","l":"Saint-Félicien","i":14936,"la":48.72503,"ln":-72.34301,"sp":[15,19,33,21,5]},{"n":"Rivière Mistouk","l":"Alma","i":14941,"la":48.62702,"ln":-71.67587,"sp":[15,19,5,26,17]},{"n":"Rivière Richelieu","l":"Saint-Ours","i":15006,"la":45.88825,"ln":-73.15219,"sp":[2,7,19,33,5]},{"n":"Rivière Richelieu","l":"Saint-Ours","i":15006,"la":45.86494,"ln":-73.14723,"sp":[26,6,16,33,1,15,14,13,10,11]},{"n":"Rivière Richelieu","l":"Saint-Denis sur Richelieu","i":15006,"la":45.79539,"ln":-73.15427,"sp":[6,16,3,5,33,1,15,14,13,10],"c":"Pêche avec embarquation"},{"n":"Rivière Aisley","l":"Havre-Saint-Pierre","i":15027,"la":50.298,"ln":-63.77836},{"n":"Lac à Jim","l":"Saint-Thomas-Didyme","i":15178,"la":48.96174,"ln":-72.73799,"sp":[15,19,20]},{"n":"Lac De Montigny","l":"Val-d'Or","i":15936,"la":48.14646,"ln":-77.86803,"sp":[15,19,20,33],"c":"Sur l'Île Siscoe","p":1},{"n":"Lac Opasatica","l":"Rouyn-Noranda","i":17719,"la":48.16577,"ln":-79.32149,"sp":[1,15,19,33],"c":"Baie McCormick"},{"n":"Lac Opemisca sud","l":"Baie-James","i":17724,"la":49.83239,"ln":-74.9761,"sp":[15,19,26,20,21,30,33,12]},{"n":"Rivière du Loup","l":"Louiseville","i":18868,"la":46.22028,"ln":-72.92309,"sp":[15,19,16,33,0,5,18],"c":"Aire Faunique communautaire du Lac St-Pierre : 1-819-228-1385","p":1},{"n":"Rivière Péribonka","l":"Péribonka","i":19055,"la":48.76607,"ln":-72.05383,"sp":[15,19,33,21,5]},{"n":"Rivière Ticouapé","l":"Saint-Félicien","i":19143,"la":48.72739,"ln":-72.40953,"sp":[15,19,30]},{"n":"Rivière Belle-Île","l":"Saint-Gédéon","i":19246,"la":48.4775,"ln":-71.79469,"sp":[15,19,33,21,5],"c":"Appellé aussi belle rivière","u":1},{"n":"Lac aux Sables","l":"Belleterre","i":20349,"la":47.38421,"ln":-78.69438,"sp":[5,15,19,20,32,33]},{"n":"Lac Berthemet","l":"Rouyn-Noranda","i":20738,"la":48.18538,"ln":-79.3525,"sp":[1,15,19,20],"c":"Pourvoirie & Marina des Trois Lacs\n(819) 763-0600 \nLac Kanasuta","p":1},{"n":"Lac Berthemet","l":"Rouyn-Noranda","i":20738,"la":48.18776,"ln":-79.35363,"sp":[1,15,19,20],"c":"Pourvoirie Marina JSD\nLac Kanasuta","p":1},{"n":"Lac Bouchette","l":"Lac-Bouchette","i":21050,"la":48.25751,"ln":-72.20662,"sp":[15,21,30,32],"c":"Rampe mauvaise état stationnement difficile"},{"n":"Lac Chicobi","l":"Lac-Chicobi","i":21828,"la":48.84484,"ln":-78.50083,"sp":[15,18,19,30,33]},{"n":"Lac des Cèdres","l":"Longue-Rive","i":23866,"la":48.58944,"ln":-69.30056,"sp":[30],"c":"Camping, plage, lac 5 km de long, situé à 6km route 138"},{"n":"Lac des Habitants","l":"Lamarche","i":24040,"la":48.79737,"ln":-71.41594,"sp":[33,19],"c":"Zone de pêche 28. Restriction règlementaire : Pêche d'hiver permise au brochet et à la perchaude. Mise en l'eau en gravier, 4x4 recommandé."},{"n":"Lac Fréchette","l":"Rouyn-Noranda","i":26802,"la":48.00557,"ln":-79.16963,"sp":[5,15,19,33]},{"n":"Lac Labrecque","l":"Labrecque","i":28686,"la":48.67626,"ln":-71.52293,"sp":[19]},{"n":"Lac Malartic","l":"Val-d'Or","i":29475,"la":48.25813,"ln":-78.0417,"sp":[15,19,20,33]},{"n":"Lac Mulet","l":"Montpellier","i":30274,"la":45.95455,"ln":-75.21866,"sp":[30]},{"n":"Lac Obalski","l":"Saint-Dominique-du-Rosaire","i":30619,"la":48.77821,"ln":-77.96219,"c":"Camping public sans accueil\nToilette sèche"},{"n":"Lac Quevillon","l":"Lebel-sur-Quévillon","i":31601,"la":49.04765,"ln":-76.97661,"sp":[15,19,26,20,21,30,33,12]},{"n":"Lac Tee","l":"Kipawa","i":32920,"la":46.76797,"ln":-79.02867},{"n":"Lac Témiscamingue","l":"Saint-Édouard-de-Fabre","i":32952,"la":47.19844,"ln":-79.41267,"sp":[1,15,18,19]},{"n":"Lac Tiblemont","l":"Senneterre","i":33040,"la":48.21275,"ln":-77.35136,"sp":[15,19,32,33],"c":"Carte du Coin de la Carte"},{"n":"Embouchure rivière Petite Cascapédia","l":"New Richmond","i":34279,"la":48.15616,"ln":-65.84974,"sp":[17],"c":"Mise à l'eau avec 4X4"},{"n":"Rivière aux Foins","l":"Sept-Îles","i":34367,"la":50.2648,"ln":-66.4027,"sp":[17]},{"n":"Rivière Manicouagan","l":"Baie-Comeau","i":34690,"la":49.19431,"ln":-68.33305,"sp":[38,20,19],"c":"Manic 1 À Manic 2, bassin naviguable"},{"n":"La Grande Décharge","l":"Alma","i":35097,"la":48.58632,"ln":-71.6637,"sp":[15,19,33,21,5]},{"n":"Lac à la Hache","l":"Saint-Ubalde","i":35484,"la":46.83566,"ln":-72.22518,"sp":[30]},{"n":"Lac au Saumon","l":"Lac-au-Saumon","i":37105,"la":48.42599,"ln":-67.34739,"sp":[30],"c":"Quai flottant l'été, poubelles, jeux pour enfants, toilettes, tables de pique-nique"},{"n":"Lac Barrière","l":"Rouyn-Noranda","i":37676,"la":47.99322,"ln":-79.08528,"sp":[1,15,19,18]},{"n":"Lac Beauchamp","l":"Trécesson","i":37788,"la":48.56824,"ln":-78.23724},{"n":"Lac Blanc","l":"Saint-Alexis-des-Monts","i":38338,"la":46.41017,"ln":-73.19418,"sp":[1,30,39],"c":"www.pourvoirielacblanc.com","p":1},{"n":"Lac Blouin","l":"Val-d'Or","i":38390,"la":48.15604,"ln":-77.75334,"sp":[5,15,19,33]},{"n":"Lac Blouin","l":"Val-d'Or","i":38390,"la":48.15892,"ln":-77.7495,"sp":[5,15,19,33]},{"n":"Lac Blouin","l":"Val-d'Or","i":38390,"la":48.12243,"ln":-77.79001,"sp":[5,15,19,33]},{"n":"Lac Cameron","l":"Saint-Eugène-de-Guigues","i":39332,"la":47.50534,"ln":-79.32128},{"n":"Lac Castagnier","l":"La Morandière","i":39663,"la":48.71511,"ln":-77.7422,"sp":[15,19],"p":1},{"n":"Lac de la Ferme","l":"Duhamel","i":42417,"la":46.0133,"ln":-75.09811,"sp":[30]},{"n":"Lac de la Petite Prairie","l":"Béarn","i":42962,"la":47.28085,"ln":-79.25361,"sp":[30,39],"c":"Moteur électrique seulement"},{"n":"Lac au Coude","l":"Girardville","i":44032,"la":49.0633,"ln":-72.61795,"sp":[19,33,20,26]},{"n":"Lac des Quinze","l":"Angliers","i":44739,"la":47.56863,"ln":-79.17384,"sp":[1,15,18,19]},{"n":"Lac des Quinze","l":"Moffet","i":44739,"la":47.55083,"ln":-78.955,"sp":[1,15,18,19]},{"n":"Lac des Quinze","l":"Rémigny","i":44739,"la":47.75813,"ln":-79.20643,"sp":[1,15,18,19]},{"n":"Lac des Quinze","l":"Angliers","i":44739,"la":47.55136,"ln":-79.23304,"sp":[1,15,18,19],"c":"Marina Paul Coulombe"},{"n":"Lac des Quinze","l":"Guérin","i":44739,"la":47.64232,"ln":-79.22682,"sp":[1,15,18,19]},{"n":"Lac des Quinze","l":"Fugèreville","i":44739,"la":47.43243,"ln":-79.11627,"sp":[1,15,18,19],"c":"Camping du Domaine de la Baie-Gillies\nT 819 747-2548\nC 819 629-9222","p":1},{"n":"Lac Duprat","l":"Rouyn-Noranda","i":48124,"la":48.34414,"ln":-79.11517,"sp":[15,19,33]},{"n":"Lac Fortune","l":"Rouyn-Noranda","i":49386,"la":48.19005,"ln":-79.29599},{"n":"Lac Fournière","l":"Rivière-Héva","i":49434,"la":48.08331,"ln":-78.08542},{"n":"Lac Gobeil","l":"Les Bergeronnes","i":50215,"la":48.24802,"ln":-69.64362,"sp":[33,17],"c":"La descente de situe approximativement au milieu du lac"},{"n":"Lac Hébécourt","l":"Rapide-Danseur","i":50817,"la":48.51874,"ln":-79.38169,"sp":[5,15,19,33]},{"n":"Lac Héva","l":"Rouyn-Noranda","i":50963,"la":48.19351,"ln":-78.33732,"sp":[33],"p":1},{"n":"Lac Labyrinthe","l":"Rouyn-Noranda","i":53063,"la":48.23974,"ln":-79.4744,"sp":[15,19,20,33]},{"n":"Lac Loïs","l":"Taschereau","i":54068,"la":48.57691,"ln":-78.80804,"sp":[15,19,33,5],"c":"Laferté"},{"n":"Lac Parent","l":"Senneterre","i":57253,"la":48.49266,"ln":-77.1457,"sp":[15,18,19,20,32],"c":"Près du camping","p":1},{"n":"Lac Parent","l":"Senneterre","i":57253,"la":48.6368,"ln":-77.09271,"sp":[15,18,19,20,32],"c":"Mise à l'eau public\nEn face de l'Île Bannerman\nLac achèché  à certaines périodes"},{"n":"Lac Pope","l":"Rivière-aux-Outardes","i":58168,"la":49.43532,"ln":-68.47916,"sp":[30],"c":"Mise a l'eau possible pour canot ou petit bateau transportable à bras"},{"n":"Lac Rémigny","l":"Rémigny","i":58856,"la":47.7633,"ln":-79.21352,"sp":[1,15,18,19],"c":"Dans la municipalité"},{"n":"Lac Roger","l":"Rouyn-Noranda","i":59208,"la":47.89612,"ln":-78.82706,"sp":[1,15,19,33],"c":"Surveillé par gardien un gardien ?","p":1},{"n":"Lac S-tLouis","l":"Saint-Zénon","i":59618,"la":46.54628,"ln":-73.79619,"sp":[1,19,5,30],"c":"Aucune commodité"},{"n":"Lac Taschereau","l":"Taschereau","i":60843,"la":48.66402,"ln":-78.68294,"c":"Côté Sud du lac"},{"n":"Lac Tourouvre","l":"La Tuque","i":61361,"la":47.77887,"ln":-72.96698,"sp":[15,19,16,33,20],"c":"Mise à l'eau facile avec une remorque."},{"n":"Petit Lac Dufresnoy","l":"Rouyn-Noranda","i":63126,"la":48.43017,"ln":-78.95895,"sp":[15,19,33]},{"n":"Fleuve Saint-Laurent","l":"Bécancour","i":63689,"la":46.33361,"ln":-72.51465,"sp":[15,33,16,1,5],"c":"Rampe de mise à l'eau pour des bateaux jusqu’à 10 m. Marée d’environ 30 cm.","p":1},{"n":"Fleuve Saint-Laurent","l":"Les Cèdres","i":63689,"la":45.30657,"ln":-74.05638,"sp":[33,1,15,40,39,35,36]},{"n":"Fleuve Saint-Laurent","l":"L'Isle-Verte","i":63689,"la":48.02446,"ln":-69.34743,"sp":[17],"c":"Quai du traversier, poubelles, toilettes"},{"n":"Fleuve Saint-Laurent","l":"Rimouski","i":63689,"la":48.44508,"ln":-68.54151,"sp":[17],"c":"Gestionnaire du site : Association des pêcheurs d'éperlans de la rivière Rimouski, possibilité de louer des cabanes de pêche de particuliers et/ou des brimbales"},{"n":"Fleuve St-Laurent","l":"Bécancour","i":63689,"la":46.33374,"ln":-72.51476,"sp":[15,19,16,33,0,5,18]},{"n":"Fleuve St-Laurent","l":"Trois-Rivières","i":63689,"la":46.31164,"ln":-72.56685,"sp":[15,19,16,33,0,5,18]},{"n":"Fleuve St-Laurent","l":"Trois-Rivières","i":63689,"la":46.32161,"ln":-72.55639,"sp":[15,19,16,33,0,5,18],"c":"Toilette sur place."},{"n":"Fleuve St-Laurent","l":"Trois-Rivières","i":63689,"la":46.37307,"ln":-72.49223,"sp":[15,19,16,33,0,5,18]},{"n":"Fleuve St-Laurent","l":"Champlain","i":63689,"la":46.4404,"ln":-72.33984,"sp":[15,19,16,33,0,5,18],"c":"Barbotte brune pêché à gué."},{"n":"Fleuve St-Laurent","l":"Trois-Rivières","i":63689,"la":46.28038,"ln":-72.65818,"sp":[15,19,16,33,0,5,18],"c":"Ouverture 1er Mai, fermeture 1er Novembre."},{"n":"Fleuve St-Laurent","l":"Repentigny","i":63689,"la":45.73932,"ln":-73.43874,"sp":[19,1,15,33,5,13,3,18,14],"c":"Quai pour mise à l'eau - Kayac - canot, un peu de marche pour aller au quai"},{"n":"Fleuve St-Laurent","l":"Repentigny","i":63689,"la":45.72572,"ln":-73.4572,"sp":[19,1,15,33,5,13,3,18,14],"c":"Restriction:  chevalier cuivré meunier - Eau très basse pour l'instant (vérifier avant d'y aller), pétition en cours pour creuser chenail"},{"n":"Fleuve St-Laurent","l":"Lavaltrie","i":63689,"la":45.88387,"ln":-73.27449,"sp":[19,1,15,33,5,13,3,18,14],"c":"Non résident  descente de bateau:  15$/jr - 100 $/an, resto et services, stationnement Hôtel de Ville ou sur la rue","p":1},{"n":"Fleuve St-Laurent","l":"Berthierville","i":63689,"la":46.07822,"ln":-73.17588,"sp":[19,1,15,16,33,5,13,3,14],"c":"Chevalier cuivré, meunier - interdit"},{"n":"Fleuve St-Laurent","l":"Saint-Barthélemy","i":63689,"la":46.14935,"ln":-73.07368,"sp":[19,33,5,15,18,13,1,3,2,14],"c":"Resto au coin"},{"n":"Fleuve St-Laurent","l":"Saint-Jean-Port-Joli","i":63689,"la":47.21401,"ln":-70.27265,"sp":[],"c":"$1,50 par pied linéaire de coque","p":1}];
 const ICE_IDX = new Set(ICE_SPOTS.map(w => w.i));
+// Pêche d'hiver autorisée selon le règlement, sans accès vérifié Allons
+// pêcher (vérifié le 2026-12-13 sur les grilles officielles regpec et
+// quebec.ca ; rapports RAPPORT-GLACE-ESTRIE-MONTEREGIE.md et
+// RAPPORT-GLACE-ZONE4.md). Ajoutés au filtre glace à la demande de Julien.
+// Schéma : {i index catalogue, n nom, z zone, note? précision réglementaire
+// (tronçons, espèces interdites/restreintes l'hiver), a? état d'accès
+// documenté (absent = « accès public non vérifié »), g:1 = ouvert par la
+// RÈGLE GÉNÉRALE de la zone (zones 7/8, pas une liste fermée)}.
+// Zones 4/5/6 : liste fermée, 20 décembre au 31 mars, 5 lignes.
+// Doublons catalogue : lac Miroir (127 + 8086), lac Mégantic (15 + 4079).
+// Lac à la Truite (idx 125, Orford) volontairement EXCLU : conflit possible
+// avec l'interdiction du parc national du Mont-Orford, non tranché.
+// Baie Missisquoi (idx 10) exclue : quasi-doublon du lac Champlain
+// (idx 10911, déjà dans les accès vérifiés, mêmes coordonnées).
+const ICE_REGLEMENT = [
+  // --- Zone 6 : 14 lacs (2026-12-13) + accès documentés le même soir ---
+  {i:49,n:"Lac Boivin",z:6,a:"Accès public : parc Daniel-Johnson, Granby. Pêche interdite du côté du Centre d'interprétation de la nature du lac Boivin. Accès hivernal non confirmé."},
+  {i:10751,n:"Lac Brousseau",z:6},
+  {i:101,n:"Lac d'Argent",z:6,a:"Accès public : parcs municipaux d'Eastman en bordure du lac, dont le parc de la Grève et le parc du Lac-d'Argent. Usage hivernal non confirmé."},
+  {i:6628,n:"Lac Desmarais",z:6,a:"Aucun accès public connu — pêche réservée aux riverains/membres selon l'association du lac."},
+  {i:54,n:"Lac Lovering",z:6,a:"Pas d'accès public général connu — descente réservée aux résidents de Magog et du Canton de Stanstead, clé requise."},
+  {i:12,n:"Lac Massawippi",z:6,a:"Accès public : plage/marina d'Ayer's Cliff et descente municipale de North Hatley. Services saisonniers; usage hivernal non confirmé."},
+  {i:127,n:"Lac Miroir (Dudswell)",z:6,a:"Aucun accès public — rives privées, autorisation du propriétaire requise."},
+  {i:8086,n:"Lac Miroir",z:6,a:"Aucun accès public — rives privées, autorisation du propriétaire requise."},
+  {i:55,n:"Lac Montjoie",z:6,a:"Aucun accès public aménagé pour l'instant; rives sud/ouest dans l'agrandissement du parc national du Mont-Orford, aménagements à venir."},
+  {i:8304,n:"Lac Parker",z:6,a:"Accès public : parc J.-C.-Marc-Aurèle, Eastman. Usage hivernal non confirmé."},
+  {i:9420,n:"Petit lac Saint-François",z:6,a:"Accès public : parc des Pionniers, Saint-François-Xavier-de-Brompton. Usage hivernal non confirmé."},
+  {i:8625,n:"Lac Roxton",z:6,a:"Accès municipal contrôlé par le Centre nautique du Lac-Roxton; en hiver, seulement quand la municipalité ouvre l'accès selon l'épaisseur de la glace."},
+  {i:8868,n:"Lac Stoke",z:6,a:"Accès public modeste pour embarcations légères par le chemin du Lac / 7e Rang Est. Usage hivernal non confirmé."},
+  {i:56,n:"Lac Wallace",z:6,a:"Accès public : plage du Lac Wallace, chemin Père-Roy, stationnement sur place. Usage hivernal non explicitement confirmé."},
+  {i:50,n:"Réservoir Choinière",z:6,a:"Pêche blanche officielle du parc national de la Yamaska, mi-janvier à fin février selon la glace; droits d'accès Sépaq et permis requis."},
+  // --- Zone 6 : 3 rivières, tronçons obligatoires ---
+  {i:121,n:"Rivière Magog",z:6,note:"Tronçons ouverts l'hiver seulement : du lac Magog à la rivière Saint-François, et du lac Memphrémagog au barrage Dominion Textile (touladi interdit l'hiver sur ce tronçon; éperlan 120). Fermé l'hiver : du barrage Dominion Textile au pont de l'autoroute 55."},
+  {i:14969,n:"Rivière Niger",z:6,note:"Tronçon ouvert l'hiver seulement : du pont du chemin de Way's Mills au barrage en aval. Fermé l'hiver : de l'embouchure à la route 143."},
+  {i:120,n:"Rivière Saint-François",z:6,note:"Tronçons ouverts l'hiver seulement : du pont de la route 112 à Sherbrooke au pont CN de Richmond (éperlan 120), et du pont CN de Richmond au pont ferroviaire du centre-ville de Drummondville. Fermés l'hiver : secteurs Bromptonville/Windsor et du pont ferroviaire au pont Curé-Marchand."},
+  // --- Zone 5 : 14 entrées, liste fermée ---
+  {i:2522,n:"Étang Bull",z:5},
+  {i:8355,n:"Lac Peasley",z:5},
+  {i:48,n:"Lac Bromont",z:5},
+  {i:100,n:"Lac Davignon",z:5,note:"Aussi inclus dans l'exception de la rivière Yamaska (partie zone 5)."},
+  {i:126,n:"Lac Gale",z:5},
+  {i:7311,n:"Lac Gilbert",z:5},
+  {i:7822,n:"Lac Libby",z:5},
+  {i:7874,n:"Lac Long Pond",z:5},
+  {i:7928,n:"Lac Malaga",z:5},
+  {i:8195,n:"Lac Nick",z:5},
+  {i:8761,n:"Lac Selby",z:5},
+  {i:9032,n:"Lac Trousers",z:5},
+  {i:51,n:"Lac Waterloo",z:5,note:"Classé zone 6 au catalogue, mais son exception d'hiver est dans la grille de la zone 5 — vérifie le règlement avant de partir."},
+  {i:14924,n:"Rivière Missisquoi",z:5,note:"Exception : rivière Missisquoi et tributaires. Variante hivernale : ombles, ouananiche et truites non listés l'hiver selon la grille."},
+  // --- Zone 4 : 12 lacs (13 index), liste fermée ---
+  {i:7876,n:"Lac Louise",z:4,note:"Touladi interdit l'hiver.",a:"Descente du secteur Saint-Gérard (Weedon) contrôlée par la station de lavage ARLA (coupon requis); usage hivernal non confirmé."},
+  {i:8030,n:"Lac McGill",z:4,note:"Touladi interdit l'hiver.",a:"Accès par l'association Territoire Mar-Rin (membres/invités) — pas d'accès public général connu."},
+  {i:15,n:"Lac Mégantic",z:4,note:"Éperlan 120 (épuisette et carrelet interdits); touladi interdit l'hiver.",a:"Village de pêche de Baie-des-Sables, 2370 chemin du Lac, Lac-Mégantic : cabanes et équipement en location, mi-décembre à mi-mars selon la glace."},
+  {i:4079,n:"Lac Mégantic",z:4,note:"Éperlan 120 (épuisette et carrelet interdits); touladi interdit l'hiver.",a:"Village de pêche de Baie-des-Sables, 2370 chemin du Lac, Lac-Mégantic : cabanes et équipement en location, mi-décembre à mi-mars selon la glace."},
+  {i:8087,n:"Lac Moffatt",z:4,note:"Touladi interdit l'hiver.",a:"Accès par l'association Territoire Mar-Rin (membres/invités) — pas d'accès public général connu. Moteur à essence interdit sur le lac selon le règlement de l'association."},
+  {i:9478,n:"Petit lac Vaseux",z:4,note:"Touladi interdit l'hiver."},
+  {i:9226,n:"Lac Welland",z:4,note:"Touladi interdit l'hiver."},
+  {i:13,n:"Grand lac Saint-François",z:4,note:"Incluant les parties dans le parc national de Frontenac. L'hiver : achigans 6, dorés 6, éperlan 120, ombles 10, perchaude 50; maskinongé, esturgeon et ouananiche non listés l'hiver.",a:"Accès par le parc national de Frontenac (droits d'accès Sépaq) et descentes municipales; usage hivernal du stationnement non confirmé."},
+  {i:9403,n:"Petit lac Lambton",z:4,note:"Pas de doré l'hiver selon la grille."},
+  {i:8679,n:"Lac Ruel",z:4,note:"Hiver restreint : dorés et autres espèces seulement selon la grille."},
+  {i:7209,n:"Lac Fortin",z:4,note:"Touladi interdit l'hiver."},
+  {i:8509,n:"Lac Raquette",z:4,note:"Hiver restreint : dorés et autres espèces seulement selon la grille."},
+  {i:8750,n:"Lac Sartigan",z:4,note:"Hiver restreint : dorés et autres espèces seulement selon la grille."},
+  // --- Zones 7/8 : spots ciblés, ouverts par la règle générale (g:1) ---
+  {i:99,n:"Trois Lacs",z:7,g:1,note:"Dorés seulement jusqu'au 30 novembre : pas de doré l'hiver. Ombles, ouananiche, touladi et truites jusqu'au 31 mars; autres espèces selon la règle générale de la zone 7."},
+  {i:2424,n:"Rivière Pot au Beurre",z:7,g:1,note:"Baie de Lavallière — période d'exception du 20 décembre au 15 mars : achigans 6; brochets 1 de 56 à 70 cm; dorés 6 dont au plus 2 jaunes; perchaude, chevaliers, meuniers et bar rayé interdits."},
+  {i:47,n:"Rivière Richelieu",z:8,g:1,note:"Tronçons de Chambly ouverts jusqu'au 31 mars; en amont du barrage de Chambly, règle générale de la zone 8."},
+  {i:169,n:"Bassin de Chambly",z:8,g:1,note:"Tronçons de Chambly ouverts jusqu'au 31 mars selon la grille de la zone 8."},
+  {i:129,n:"Rivière Yamaska (Saint-Hyacinthe)",z:8,g:1,note:"Segments de la zone 8 ouverts jusqu'au 31 mars : brochets 6, perchaude 50, dorés 6, achigans 6; chevaliers, meuniers et bar rayé interdits."},
+  {i:131,n:"Rivière Châteauguay",z:8,g:1,note:"Segments aval : régime du fleuve jusqu'au 15 mars; segments amont ouverts jusqu'au 31 mars."}
+];
+const ICE_REGLEMENT_MAP = new Map(ICE_REGLEMENT.map(w => [w.i, w]));
+const ICE_REGLEMENT_IDX = new Set(ICE_REGLEMENT.map(w => w.i));
+ICE_REGLEMENT.forEach(w => ICE_IDX.add(w.i));
 
 // Rivières à saumon désignées — Règlement de pêche du Québec (DORS/90-214, annexe 6).
 // 208 cours d'eau désignés ; 159 rattachés au catalogue (50 rejetés : absents du
@@ -5163,6 +5261,8 @@ const SALMON_RIVERS = new Set([73,74,75,79,140,2214,2232,2273,2276,2308,2311,232
           nordFuelLayer = L.layerGroup().addTo(map);
           nordSpotLayer = L.layerGroup().addTo(map);
           bathyLayer = L.layerGroup().addTo(map);
+          bathyPersoLayer = L.layerGroup().addTo(map);
+          if(typeof drawBathyPerso === "function") drawBathyPerso();
           drawLaunches();
           drawPourvoiries();
           drawRivers();
@@ -5249,6 +5349,12 @@ const SALMON_RIVERS = new Set([73,74,75,79,140,2214,2232,2273,2276,2308,2311,232
           m.bindTooltip("Mon coin : " + c.name, { direction: "top", offset: [0,-8] });
           m.on("click", () => openCoinPage(c.id));
           coinLayer.addLayer(m);
+          if(c.radiusM > 0){
+            const circ = L.circle([c.lat, c.lng], { radius: c.radiusM, color: "#0e9f6e", weight: 2, fillColor: "#0e9f6e", fillOpacity: .12 });
+            circ.bindTooltip("Secteur : " + c.name + " (" + c.radiusM + " m)", { direction: "top" });
+            circ.on("click", () => openCoinPage(c.id));
+            coinLayer.addLayer(circ);
+          }
         });
         DB.catches.forEach(c => {
           if(c.lat==null || c.lng==null || !catchLayer) return;
@@ -6166,6 +6272,7 @@ ${c.river === "Rivière Rupert" ? `<div class="card alert-card"><h3>⚠ Sécurit
         if(key === "nord-fuel") return nordOn && nordFuelOn;
         if(key === "nord-spots") return nordOn && nordSpotsOn;
         if(key === "bathy") return bathyOn;
+        if(key === "bathy-perso") return typeof bathyPersoOn !== "undefined" ? bathyPersoOn : true;
         if(key.indexOf("launch-") === 0) return launchOn[key.slice(7)];
         return true;
       }
@@ -6174,7 +6281,7 @@ ${c.river === "Rivière Rupert" ? `<div class="card alert-card"><h3>⚠ Sécurit
         if(row) row.classList.toggle("off", !legendState(key));
       }
       function syncLegendRows(){
-        ["spots","launch-yes","launch-private","launch-customers","launch-destination","launch-na","coins","catches","position","pourv","rivers","rivers-rapids","rivers-falls","rivers-confs","rivers-bridges","nord","nord-bridges","nord-halts","nord-fuel","nord-spots","bathy"].forEach(syncLegendRow);
+        ["spots","launch-yes","launch-private","launch-customers","launch-destination","launch-na","coins","catches","position","pourv","rivers","rivers-rapids","rivers-falls","rivers-confs","rivers-bridges","nord","nord-bridges","nord-halts","nord-fuel","nord-spots","bathy","bathy-perso"].forEach(syncLegendRow);
       }
       // Applique tous les interrupteurs de couches à la carte.
       function applyLayerVisibility(){
@@ -6195,6 +6302,8 @@ ${c.river === "Rivière Rupert" ? `<div class="card alert-card"><h3>⚠ Sécurit
         set(nordFuelLayer, nordOn && nordFuelOn);
         set(nordSpotLayer, nordOn && nordSpotsOn);
         set(bathyLayer, bathyOn);
+        if(typeof bathyPersoLayer !== "undefined") set(bathyPersoLayer, bathyPersoOn);
+        if(typeof bathyPersoOn !== "undefined" && bathyPersoOn && typeof drawBathyPerso === "function") drawBathyPerso();
         set(launchLayer, true);
         if(launchGroups){
           Object.keys(launchGroups).forEach(k => {
@@ -6228,6 +6337,7 @@ ${c.river === "Rivière Rupert" ? `<div class="card alert-card"><h3>⚠ Sécurit
         else if(key === "nord-fuel") nordFuelOn = !nordFuelOn;
         else if(key === "nord-spots") nordSpotsOn = !nordSpotsOn;
         else if(key === "bathy") bathyOn = !bathyOn;
+        else if(key === "bathy-perso"){ if(typeof bathyPersoOn !== "undefined") bathyPersoOn = !bathyPersoOn; }
         else if(key.indexOf("launch-") === 0){ launchOn[key.slice(7)] = !launchOn[key.slice(7)]; }
         else return;
         applyLayerVisibility();
@@ -6279,12 +6389,13 @@ ${c.river === "Rivière Rupert" ? `<div class="card alert-card"><h3>⚠ Sécurit
           <input class="finput" id="coinName" placeholder="Ex. : Mon spot près du pont" />
           <label class="flabel" for="coinNotes">Notes</label>
           <textarea class="finput" id="coinNotes" placeholder="Ex. : Bon pour le doré à la tombée du jour"></textarea>
+          ${typeof coinFieldsHtml === "function" ? coinFieldsHtml(null) : ""}
           <div style="height:14px"></div>
           <button class="btn btn-accent" onclick="saveCoin(${lat},${lng})">Enregistrer le coin</button>`);
       }
       function saveCoin(lat, lng){
         const name = $("#coinName").value.trim(); if(!name){ toast("Donne un nom à ton coin."); return; }
-        DB.coins.push({ id: uid(), name, lat, lng, notes: $("#coinNotes").value.trim(), createdAt: Date.now() });
+        DB.coins.push(Object.assign({ id: uid(), name, lat, lng, notes: $("#coinNotes").value.trim(), createdAt: Date.now() }, (typeof readCoinFields === "function" ? readCoinFields() : {})));
         saveDB(); closeSheet(); drawMarkers(); toast("Coin ajouté à la carte (repère vert).");
       }
       function openCoinPage(id){
@@ -6294,8 +6405,12 @@ ${c.river === "Rivière Rupert" ? `<div class="card alert-card"><h3>⚠ Sécurit
           <div class="card"><h2>📌 ${esc(c.name)}</h2>
             <p class="muted" style="margin:2px 0;">Mon coin personnel · ${c.lat!=null ? c.lat.toFixed(5)+", "+c.lng.toFixed(5) : ""}</p>
             ${c.notes ? `<p>${esc(c.notes)}</p>` : ""}
+            ${c.radiusM ? `<div class="kv"><span>Secteur</span><b>Rayon de ${c.radiusM} m</b></div>` : ""}
+            ${c.species ? `<div class="kv"><span>Espèces visées</span><b>${esc(c.species)}</b></div>` : ""}
+            ${c.seasons ? `<div class="kv"><span>Saisons / conditions</span><b>${esc(c.seasons)}</b></div>` : ""}
             <div class="btn-row" style="margin-top:10px;">
               <button class="btn btn-accent" onclick="openCatchForm({spotName:'${esc(c.name).replace(/'/g,"\\'")}', lat:${c.lat}, lng:${c.lng}})">＋ Prise ici</button>
+              <button class="btn btn-ghost" onclick="editCoin('${c.id}')">Modifier</button>
               <button class="btn btn-ghost" onclick="deleteCoin('${c.id}')">Supprimer le coin</button>
             </div></div>
           <h2 class="sec-title">Mes prises à ce coin</h2>
@@ -6399,7 +6514,27 @@ ${c.river === "Rivière Rupert" ? `<div class="card alert-card"><h3>⚠ Sécurit
       // dit où sont les accès connus, pas si la glace est sécuritaire.
       function iceAccessHtml(i){
         const list = ICE_SPOTS.filter(w => w.i === i);
-        if(!list.length) return "";
+        if(!list.length){
+          // Plan d'eau ouvert l'hiver selon le règlement, sans accès vérifié
+          // Allons pêcher (ICE_REGLEMENT, ajouté 2026-12-13) : zones 4/5/6 =
+          // liste fermée; zones 7/8 (g:1) = règle générale, étiquette distincte.
+          const reg = (typeof ICE_REGLEMENT_MAP !== "undefined") ? ICE_REGLEMENT_MAP.get(i) : null;
+          if(!reg) return "";
+          const acces = reg.a
+            ? `<p class="small" style="margin:4px 0;">${esc(reg.a)}</p>`
+            : `<p class="small" style="margin:4px 0;"><b>Accès public non vérifié</b> : aucun accès confirmé dans nos sources — vérifie l'accès et le stationnement avant de partir, et respecte les terrains privés.</p>`;
+          const note = reg.note ? `<p class="small" style="margin:4px 0;">${esc(reg.note)}</p>` : "";
+          const securite = `<p class="small" style="margin-top:8px;"><b>⚠️ Attention à la glace :</b> vérifie toujours l'épaisseur de la glace avant de t'aventurer sur un plan d'eau gelé. L'épaisseur varie d'un endroit à l'autre et d'une semaine à l'autre, et aucune source ne la donne. Ne t'y aventure jamais seul.</p>`;
+          const source = `<p class="small muted" style="margin-top:4px;">Source : règlement de pêche du Québec, zone ${reg.z} (grille regpec, saison 2026-2027) — vérifie les exceptions avant de partir.</p>`;
+          if(reg.g){
+            return `<h3 style="margin-top:14px;">❄️ Pêche sur glace — ouvert selon la règle générale (zone ${reg.z})</h3>`
+              + `<p class="small" style="margin:4px 0;">Secteur ouvert l'hiver selon la règle générale de la zone ${reg.z} (ce n'est pas une liste fermée : en zones 7 et 8, les règles générales traversent l'hiver pour plusieurs espèces; 10 lignes maximum). <b>Accès sur glace non vérifié</b> : vérifie le règlement de la zone, l'accès et le stationnement avant de partir, et respecte les terrains privés.</p>`
+              + note + acces + securite + source + (typeof iceGaugeHtml === "function" ? iceGaugeHtml(i) : "");
+          }
+          return `<h3 style="margin-top:14px;">❄️ Pêche sur glace — ouvert selon le règlement</h3>`
+            + `<p class="small" style="margin:4px 0;">Pêche d'hiver autorisée selon le règlement de la zone ${reg.z} (20 décembre au 31 mars, 5 lignes maximum).</p>`
+            + note + acces + securite + source + (typeof iceGaugeHtml === "function" ? iceGaugeHtml(i) : "");
+        }
         const isFjord = CATALOG[i] && CATALOG[i].n === "Fjord du Saguenay";
         return `<h3 style="margin-top:14px;">❄️ Pêche sur glace — accès vérifiés</h3>`
           + `<div style="margin-top:6px;">` + list.map(w => {
@@ -6410,7 +6545,8 @@ ${c.river === "Rivière Rupert" ? `<div class="card alert-card"><h3>⚠ Sécurit
           + (isFjord ? `<p class="small" style="margin-top:4px;">Le fjord du Saguenay est sous réglementation fédérale (Pêches et Océans Canada), pas provinciale — vérifie la saison en cours avant de partir.</p>` : ``)
           + ((CATALOG[i] && (zoneNumbers(CATALOG[i].z || "").indexOf(22) >= 0 || zoneNumbers(CATALOG[i].z || "").indexOf(23) >= 0))
             ? `<p class="small muted" style="margin-top:4px;">Règle d'hiver (zones 22/23) : 5 lignes maximum du 1er décembre au 30 avril là où la pêche d'hiver est permise. En zones 22/23, seulement les plans d'eau en exception sont ouverts l'hiver (saison 1er déc. 2026 – 31 mars 2027, voir la fiche du plan d'eau). Source : grilles regpec (MFFP), saison 2026-2027.</p>`
-            : `<p class="small muted" style="margin-top:4px;">Règle générale : 5 lignes maximum du 20 décembre au 31 mars — vérifie les exceptions de ta zone avant de partir. Source : Allons pêcher (Fédération québécoise des chasseurs et pêcheurs).</p>`);
+            : `<p class="small muted" style="margin-top:4px;">Règle générale : 5 lignes maximum du 20 décembre au 31 mars — vérifie les exceptions de ta zone avant de partir. Source : Allons pêcher (Fédération québécoise des chasseurs et pêcheurs).</p>`)
+          + (typeof iceGaugeHtml === "function" ? iceGaugeHtml(i) : "");
       }
       // Bathymétrie (GBLQ, MELCCFP, Données Québec, CC-BY 4.0) : fichier
       // séparé de 7,7 Mo (assets/bathy-v31.js), chargé à la demande quand on
@@ -6632,6 +6768,9 @@ ${c.river === "Rivière Rupert" ? `<div class="card alert-card"><h3>⚠ Sécurit
             </div>
             ${s.la!=null ? `<button class="btn btn-ghost" style="margin-top:10px;" onclick="closePage();go('map');setTimeout(()=>{ if(map) map.setView([${s.la},${s.ln}],11); },150);">Voir sur la carte</button>` : ""}
           </div>
+          ${typeof verdictCardHtml === "function" ? verdictCardHtml(i) : ""}
+          <div id="spotScore">${typeof scoreCardHtml === "function" ? scoreCardHtml(i, null) : ""}</div>
+          <div id="spotLures">${typeof lureSuggestHtml === "function" ? lureSuggestHtml(i, null) : ""}</div>
           ${spotStatsHtml(here)}
           ${solunarCardHtml(new Date(), s.la, s.ln, "Meilleurs moments ici")}
           <div id="spotBathy"></div>
@@ -6649,7 +6788,9 @@ ${c.river === "Rivière Rupert" ? `<div class="card alert-card"><h3>⚠ Sécurit
         });
         if(s.la!=null){
           fetchWeather(s.la, s.ln).then(w => { const el = $("#spotWeather"); if(!el) return;
-              el.innerHTML = weatherHtml(w) + `<p class="small muted" style="margin-top:8px;">${w.stale ? "Dernière météo connue le " + fmtMeteoDate(w.t) + " (hors ligne)." : "Météo du moment (Open-Meteo)."}</p>`; })
+              el.innerHTML = weatherHtml(w) + `<p class="small muted" style="margin-top:8px;">${w.stale ? "Dernière météo connue le " + fmtMeteoDate(w.t) + " (hors ligne)." : "Météo du moment (Open-Meteo)."}</p>`;
+              const sc = $("#spotScore"); if(sc && typeof scoreCardHtml === "function") sc.innerHTML = scoreCardHtml(i, w);
+              const lu = $("#spotLures"); if(lu && typeof lureSuggestHtml === "function") lu.innerHTML = lureSuggestHtml(i, w); })
             .catch(() => { const el = $("#spotWeather"); if(el) el.innerHTML = `<p class="small muted">Météo indisponible hors ligne — connecte-toi pour voir la météo du moment.</p>`; });
         } else { const el = $("#spotWeather"); if(el) el.innerHTML = `<p class="small muted">Pas de coordonnées pour ce plan d'eau.</p>`; }
       }
@@ -6787,6 +6928,725 @@ ${c.river === "Rivière Rupert" ? `<div class="card alert-card"><h3>⚠ Sécurit
       }
 
       // ==================== statistiques ====================
+      /* ============================================================
+         Mise à jour marché 2026-12-18 (décision de Julien : tout ce qui
+         est en retard et ne nécessite pas de serveur). Hors ligne,
+         données déjà embarquées seulement, aucune donnée inventée.
+         1 verdict du jour · 2 permis (PDF/plein écran) · 3 score expliqué
+         4 leurres de SA boîte · 5 jauge + journal de glace · 6 récap de
+         saison · 7 secteurs personnels · 8 bathymétrie personnelle
+         importée · 10 prise rapide en un toucher (version dans l'appli).
+         ============================================================ */
+
+      /* ---------- 1. Verdict du jour ---------- */
+      // Fenêtre de pêche d'hiver générale : 20 déc. – 31 mars (grilles 2026-2027).
+      function isWinterWindow(date){
+        const m = date.getMonth(), d = date.getDate();
+        return (m === 11 && d >= 20) || m === 0 || m === 1 || (m === 2 && d <= 31);
+      }
+      function verdictContext(idx, date){
+        date = date || new Date();
+        const s = (idx != null) ? CATALOG[idx] : null;
+        const nums = s ? zoneNumbers(s.z) : [];
+        const keys = nums.map(n => refineZoneKey(n, s.la, s.ln));
+        let wx = null;
+        if(idx != null){ for(const k of keys){ wx = winterExceptionFor(idx, date, k); if(wx) break; } }
+        const reg = (idx != null && typeof ICE_REGLEMENT_MAP !== "undefined") ? ICE_REGLEMENT_MAP.get(idx) : null;
+        const iceVerified = idx != null && ICE_SPOTS.some(w => w.i === idx);
+        const closedList = nums.some(n => n === 4 || n === 5 || n === 6);
+        return { s, idx, date, nums, keys, key: keys[0] || null, wx, reg, iceVerified,
+                 winter: isWinterWindow(date), closedList };
+      }
+      // Lignes du verdict pour une fiche : {global, titre, raison, ouvertes[],
+      // fermees[], note} — global : "ouvert" | "ferme" | "incertain".
+      function verdictForSpot(idx, date){
+        const c = verdictContext(idx, date);
+        const z = c.key ? ZONES[c.key] : null;
+        const gridLines = (z && z.lignes) ? z.lignes : [];
+        const mk = l => ({ espece: l.espece, limite: l.limite || "", longueur: l.longueur || "", periode: l.periode || "" });
+        if(c.wx){
+          return { global: "ouvert", titre: "Ouvert aujourd'hui — exception d'hiver",
+            raison: "Ce plan d'eau est ouvert l'hiver (1er déc. 2026 – 31 mars 2027) pour les espèces ci-dessous seulement.",
+            ouvertes: c.wx.species.map(mk), fermees: [], note: c.wx.text || "", ctx: c };
+        }
+        if(c.winter && c.closedList && !c.reg && !c.iceVerified){
+          return { global: "ferme", titre: "Fermé aujourd'hui — pêche d'hiver en liste fermée",
+            raison: "En zones 4, 5 et 6, la pêche d'hiver (20 déc. – 31 mars) n'est permise que sur les plans d'eau nommés au règlement. Celui-ci n'y est pas.",
+            ouvertes: [], fermees: gridLines.map(mk), note: "", ctx: c };
+        }
+        if(!c.key || !z){
+          return { global: "incertain", titre: "Verdict à confirmer",
+            raison: "Zone non renseignée pour ce plan d'eau — vérifie la grille officielle (à confirmer).",
+            ouvertes: [], fermees: [], note: "", ctx: c };
+        }
+        if(!gridLines.length){
+          return { global: "ferme", titre: "Fermé — pêche interdite",
+            raison: (z.notes && z.notes[0]) || "Aucune espèce ouverte dans cette zone selon la grille embarquée.",
+            ouvertes: [], fermees: [], note: "", ctx: c };
+        }
+        const ouvertes = [], fermees = [];
+        for(const l of gridLines){
+          const ps = periodStatus(l.periode, c.date);
+          (ps.state === "open" ? ouvertes : fermees).push(Object.assign(mk(l), { next: ps.next || null }));
+        }
+        if(c.winter && (c.reg || c.iceVerified)){
+          const lignes = c.reg && c.reg.g ? "10 lignes maximum (règle générale zones 7/8)" : "5 lignes maximum";
+          return { global: "ouvert", titre: "Ouvert aujourd'hui — pêche d'hiver",
+            raison: (c.reg ? "Plan d'eau ouvert l'hiver selon le règlement (20 déc. – 31 mars, " + lignes + ")."
+                           : "Accès de pêche sur glace vérifié (Allons pêcher) — " + lignes + " du 20 déc. au 31 mars.")
+              + (ouvertes.length ? "" : " Les espèces permises l'hiver sur ce plan d'eau sont à confirmer dans la grille de la zone."),
+            ouvertes, fermees, note: (c.reg && c.reg.note) || "", ctx: c };
+        }
+        if(ouvertes.length){
+          return { global: "ouvert", titre: "Ouvert aujourd'hui",
+            raison: ouvertes.length + " espèce(s) ouverte(s) sur " + gridLines.length + " dans la grille de la zone " + zoneLabel(c.key) + ".",
+            ouvertes, fermees, note: "", ctx: c };
+        }
+        const next = fermees.filter(l => l.next).sort((a, b) => a.next - b.next)[0];
+        return { global: "ferme", titre: "Fermé aujourd'hui",
+          raison: "Aucune espèce de la grille de la zone " + zoneLabel(c.key) + " n'est ouverte à cette date."
+            + (next ? " Prochaine ouverture : " + next.espece + ", le " + next.next.toLocaleDateString("fr-CA", { day: "numeric", month: "long", year: "numeric" }) + "." : ""),
+          ouvertes, fermees, note: "", ctx: c };
+      }
+      // Règle de longueur lisible par machine, seulement quand le texte est clair.
+      // Retourne {min, max} en cm, ou null si le texte ne se parse pas sûrement.
+      function parseLongueurRule(text, species){
+        let t = String(text || "").toLowerCase();
+        if(!t) return null;
+        // Segment propre à l'espèce quand le texte distingue (ex. doré jaune/noir)
+        if(species && t.indexOf(":") >= 0){
+          const seg = t.split(";").map(x => x.trim());
+          const sp = species.toLowerCase();
+          const mine = seg.find(x => x.indexOf(sp) === 0);
+          if(mine){ if(/aucune limite/.test(mine)) return { min: null, max: null }; t = mine; }
+          else return null; // règle nommée pour une autre espèce : ne pas l'appliquer
+        }
+        let m = t.match(/(\d+(?:[.,]\d+)?)\s*(?:cm\s*)?(?:à|-|–)\s*(\d+(?:[.,]\d+)?)\s*cm/);
+        if(m) return { min: parseFloat(m[1].replace(",", ".")), max: parseFloat(m[2].replace(",", ".")) };
+        m = t.match(/(\d+(?:[.,]\d+)?)\s*cm et plus/);
+        if(m) return { min: parseFloat(m[1].replace(",", ".")), max: null };
+        m = t.match(/moins de (\d+(?:[.,]\d+)?)\s*cm/);
+        if(m) return { min: null, max: parseFloat(m[1].replace(",", ".")) - 0.1 };
+        return null;
+      }
+      function keptCountFor(dateISO, zoneKey, labels, excludeId){
+        let n = 0;
+        for(const c of DB.catches){
+          if(c.date !== dateISO || c.released || c.draft) continue;
+          if(excludeId && c.id === excludeId) continue;
+          const lab = ESPECE_GRILLE[c.species];
+          if(!lab || !lab.some(x => labels.indexOf(x) >= 0)) continue;
+          const zkC = catchZoneKey(c);
+          if(zoneKey && zkC && zkC !== zoneKey && !(ZONES[zkC] == null && zoneNumOfKey(zkC) === zoneNumOfKey(zoneKey))) continue;
+          n++;
+        }
+        return n;
+      }
+      // Verdict « tu peux le garder ? » pour une espèce. Informe, ne bloque jamais.
+      // state : "garder" | "remise" | "ferme" | "incertain"
+      function verdictForSpecies(opts){
+        const species = String(opts.species || "").trim();
+        const date = opts.date || new Date();
+        const idx = (opts.spotIdx != null) ? opts.spotIdx : null;
+        const c = idx != null ? verdictContext(idx, date)
+          : { s: null, idx: null, date, nums: opts.zoneKey ? [zoneNumOfKey(opts.zoneKey)] : [],
+              keys: opts.zoneKey ? [opts.zoneKey] : [], key: opts.zoneKey || null,
+              wx: null, reg: null, iceVerified: false, winter: isWinterWindow(date),
+              closedList: [4, 5, 6].indexOf(zoneNumOfKey(opts.zoneKey || "")) >= 0 };
+        const out = (state, titre, details) => ({ state, titre, details: details || [] });
+        if(!species) return out("incertain", "Choisis l'espèce pour voir le verdict du jour.");
+        if(c.winter && c.closedList && idx != null && !c.reg && !c.iceVerified)
+          return out("ferme", "Fermé l'hiver ici", ["En zones 4, 5 et 6, seuls les plans d'eau nommés au règlement sont ouverts l'hiver (20 déc. – 31 mars). Celui-ci n'y est pas."]);
+        const labels = ESPECE_GRILLE[species];
+        const z = c.key ? ZONES[c.key] : null;
+        if(c.wx){
+          const line = labels ? c.wx.species.find(l => labels.indexOf(l.espece) >= 0) : null;
+          if(!line) return out("ferme", "Fermé l'hiver ici", ["L'exception d'hiver de ce plan d'eau ne couvre pas cette espèce."]);
+          return verdictFromLine(line, species, opts, c, "exception d'hiver");
+        }
+        if(!c.key || !z) return out("incertain", "Verdict à confirmer", ["Zone inconnue pour ce plan d'eau — vérifie la grille officielle avant de garder (à confirmer)."]);
+        if(z.lignes && !z.lignes.length)
+          return out("ferme", "Pêche interdite", [(z.notes && z.notes[0]) || "Aucune espèce ouverte dans cette zone."]);
+        if(!labels){
+          if(c.winter && c.reg) return out("incertain", "À confirmer pour cette espèce",
+            ["Ce plan d'eau est ouvert l'hiver selon le règlement, mais la grille embarquée n'a pas de ligne propre à cette espèce.", c.reg.note || ""].filter(Boolean));
+          return out("incertain", "À confirmer pour cette espèce",
+            ["La grille de la zone " + zoneLabel(c.key) + " n'a pas de ligne propre à cette espèce — vérifie la grille officielle (autres espèces) avant de garder (à confirmer)."]);
+        }
+        const lines = (z.lignes || []).filter(l => labels.indexOf(l.espece) >= 0);
+        if(!lines.length){
+          if(c.winter && c.reg) return out("incertain", "À confirmer pour cette espèce",
+            ["Ouvert l'hiver selon le règlement sur ce plan d'eau, mais aucune ligne de grille pour cette espèce.", c.reg.note || ""].filter(Boolean));
+          return out("incertain", "À confirmer pour cette espèce",
+            ["Aucune ligne pour cette espèce dans la grille de la zone " + zoneLabel(c.key) + " — vérifie la grille officielle (à confirmer)."]);
+        }
+        const openLine = lines.find(l => periodStatus(l.periode, date).state === "open");
+        if(!openLine){
+          if(c.winter && c.reg){
+            const note = String(c.reg.note || "");
+            if(/touladi interdit/i.test(note) && /touladi/i.test(species))
+              return out("remise", "Remise à l'eau — touladi interdit l'hiver ici", [note]);
+            if(/pas de doré/i.test(note) && /doré/i.test(species))
+              return out("remise", "Remise à l'eau — pas de doré l'hiver ici", [note]);
+            return out("incertain", "À confirmer pour cette espèce",
+              ["Ce plan d'eau est ouvert l'hiver selon le règlement (20 déc. – 31 mars), mais la saison générale de cette espèce est fermée dans la grille — les espèces permises l'hiver sont à confirmer.", note].filter(Boolean));
+          }
+          const ps = periodStatus(lines[0].periode, date);
+          return out("ferme", "Saison fermée pour cette espèce",
+            ["Période de la grille (zone " + zoneLabel(c.key) + ") : " + lines[0].periode + "."
+             + (ps.next ? " Prochaine ouverture le " + ps.next.toLocaleDateString("fr-CA", { day: "numeric", month: "long", year: "numeric" }) + "." : "")]);
+        }
+        return verdictFromLine(openLine, species, opts, c, "zone " + zoneLabel(c.key));
+      }
+      function verdictFromLine(line, species, opts, c, source){
+        const details = ["Limite : " + (line.limite || "—") + (line.longueur ? " · Longueur : " + line.longueur : "") + " (" + source + ")."];
+        if(String(line.limite || "").trim().toLowerCase().indexOf("0 gardé") === 0)
+          return { state: "remise", titre: "Remise à l'eau obligatoire", details };
+        const rule = parseLongueurRule(line.longueur, species);
+        if(opts.lengthCm && rule && (rule.min != null || rule.max != null)){
+          if(rule.min != null && opts.lengthCm < rule.min)
+            return { state: "remise", titre: "Remise à l'eau — trop petit", details: details.concat(["Minimum " + rule.min + " cm, ton poisson fait " + fmtCm(opts.lengthCm) + "."]) };
+          if(rule.max != null && opts.lengthCm > rule.max)
+            return { state: "remise", titre: "Remise à l'eau — trop gros", details: details.concat(["Maximum " + rule.max + " cm, ton poisson fait " + fmtCm(opts.lengthCm) + "."]) };
+          details.push("Taille dans la fourchette permise (" + fmtCm(opts.lengthCm) + ").");
+        } else if(line.longueur && !opts.lengthCm){
+          details.push("Vérifie la longueur permise avant de garder.");
+        } else if(line.longueur && opts.lengthCm && !rule){
+          details.push("Longueur permise à vérifier dans le texte ci-dessus (pas de règle simple pour cette espèce).");
+        }
+        const quota = parseLimite(line.limite);
+        if(quota != null && opts.dateISO){
+          const kept = keptCountFor(opts.dateISO, c.key, ESPECE_GRILLE[species] || [line.espece], opts.excludeId);
+          if(kept >= quota)
+            return { state: "remise", titre: "Remise à l'eau — quota du jour atteint", details: details.concat(["Tu as déjà gardé " + kept + " / " + quota + " aujourd'hui dans cette zone."]) };
+          if(kept > 0) details.push("Gardés aujourd'hui dans cette zone : " + kept + " / " + quota + ".");
+        }
+        return { state: "garder", titre: "Tu peux le garder ✓", details };
+      }
+      function verdictCardHtml(idx){
+        const v = verdictForSpot(idx, new Date());
+        const icon = v.global === "ouvert" ? "🟢" : v.global === "ferme" ? "🔴" : "🟡";
+        const today = new Date().toLocaleDateString("fr-CA", { weekday: "long", day: "numeric", month: "long" });
+        const line = l => `<div class="kv"><span>${esc(l.espece)}</span><b>${esc(l.limite || "—")}${l.longueur ? " · " + esc(l.longueur) : ""}</b></div>`;
+        return `<div class="card"><h2>${icon} Verdict du jour — ${esc(today)}</h2>
+          <p style="margin:4px 0;"><b>${esc(v.titre)}.</b> ${esc(v.raison)}</p>
+          ${v.ouvertes.length ? `<h3 style="margin-top:10px;">Ouvertes aujourd'hui</h3>${v.ouvertes.map(line).join("")}` : ""}
+          ${v.fermees.length && v.global === "ouvert" ? `<p class="small muted" style="margin-top:8px;">Fermées aujourd'hui : ${v.fermees.map(l => esc(l.espece)).join(", ")}.</p>` : ""}
+          ${v.note ? `<p class="small" style="margin-top:8px;">${esc(v.note)}</p>` : ""}
+          <p class="small muted" style="margin-top:8px;">D'après les grilles de zone et exceptions embarquées (saison 2026-2027) — les exceptions par plan d'eau peuvent différer, vérifie la grille officielle en cas de doute.</p>
+        </div>`;
+      }
+      function updateCfVerdict(){
+        const box = $("#cfVerdict"); if(!box) return;
+        const species = ($("#cfSpecies") || {}).value || "";
+        if(!species.trim()){ box.innerHTML = ""; return; }
+        const spotName = (($("#cfSpot") || {}).value || "").trim();
+        const spot = spotName ? spotByName(spotName) : null;
+        const spotIdx = spot ? CATALOG.indexOf(spot) : null;
+        let zoneKey = null;
+        if(spotIdx == null && catchForm.lat != null){ const d = detectZone(catchForm.lat, catchForm.lng); if(d && d.key) zoneKey = d.key; }
+        const dateISO = ($("#cfDate") || {}).value || todayISO();
+        const cm = parseFloat((($("#cfCm") || {}).value) || "");
+        const v = verdictForSpecies({ species, spotIdx, zoneKey,
+          date: new Date(dateISO + "T12:00:00"), dateISO,
+          lengthCm: cm > 0 ? cm : null, excludeId: catchForm.editId });
+        const icon = v.state === "garder" ? "🟢" : v.state === "incertain" ? "🟡" : "🔴";
+        const released = $("#cfReleased") && $("#cfReleased").checked;
+        box.innerHTML = `<div class="card" style="margin:10px 0;padding:12px;">
+          <p style="margin:0;"><b>${icon} ${esc(v.titre)}</b>${released && v.state === "garder" ? " — tu le remets à l'eau, parfait aussi." : ""}</p>
+          ${v.details.map(d => `<p class="small" style="margin:4px 0 0;">${esc(d)}</p>`).join("")}
+          <p class="small muted" style="margin:6px 0 0;">Verdict informatif d'après les grilles embarquées — il ne bloque jamais l'enregistrement.</p>
+        </div>`;
+      }
+
+      /* ---------- 3. Score du jour expliqué ---------- */
+      // Score 1-10 avec facteurs affichés. Sans météo : lune + lumière seulement,
+      // marqué partiel. Estimation transparente, pas une prévision.
+      function scoreJour(lat, lon, date, weather){
+        date = date || new Date();
+        const s = solunarDay(date, lat, lon);
+        const facteurs = [];
+        let score = 5;
+        const dLune = Math.round((s.rating - 3) * 8) / 10;
+        score += dLune;
+        facteurs.push({ label: "Lune", delta: dLune,
+          texte: s.phase.emoji + " " + s.phase.name + " (" + Math.round(s.phase.illum * 100) + " % éclairée), cote solunaire " + s.rating + "/5" });
+        if(s.sun.sunrise && s.sun.sunset){
+          const t = date.getTime();
+          const near = x => Math.abs(t - x.getTime()) <= 60 * 60000;
+          if(near(s.sun.sunrise) || near(s.sun.sunset)){
+            score += 1.2;
+            facteurs.push({ label: "Lumière", delta: 1.2, texte: "Près du lever ou du coucher du soleil — les heures dorées" });
+          } else if(t < s.sun.sunrise.getTime() || t > s.sun.sunset.getTime()){
+            score -= 0.5;
+            facteurs.push({ label: "Lumière", delta: -0.5, texte: "Nuit — activité souvent plus faible, sauf doré et barbotte" });
+          } else {
+            facteurs.push({ label: "Lumière", delta: 0, texte: "Plein jour" });
+          }
+        }
+        if(weather){
+          if(weather.pressureHpa != null){
+            const p = weather.pressureHpa;
+            let d = p >= 1025 ? 0.5 : p >= 1015 ? 1 : p >= 1005 ? 0.5 : -0.5;
+            let txt = p + " hPa — " + (p >= 1015 ? "pression stable ou haute, conditions régulières" : p >= 1005 ? "pression moyenne" : "pression basse, souvent avant un front");
+            if(weather.prevPressureHpa != null){
+              const dp = p - weather.prevPressureHpa;
+              if(dp <= -2){ d += 0.8; txt += " ; en baisse (" + dp + " hPa), souvent bon avant le mauvais temps"; }
+              else if(dp >= 2){ d -= 0.5; txt += " ; en hausse rapide (+" + dp + " hPa), poissons souvent plus méfiants"; }
+            }
+            score += d;
+            facteurs.push({ label: "Pression", delta: Math.round(d * 10) / 10, texte: txt });
+          }
+          const w = weather.windKmh || 0;
+          const dw = w < 10 ? 0.5 : w <= 20 ? 1 : w <= 30 ? -0.5 : -1.5;
+          score += dw;
+          facteurs.push({ label: "Vent", delta: dw,
+            texte: w + " km/h" + (weather.windGustKmh ? " (rafales " + weather.windGustKmh + ")" : "") + " — "
+              + (w < 10 ? "calme, eau claire et poissons méfiants" : w <= 20 ? "petite vague, idéal pour casser la surface" : w <= 30 ? "vent fort, pêche plus difficile" : "très venteux, prudence sur l'eau") });
+          const lab = String(weather.label || "");
+          let dc = 0, tc = lab + (weather.tempC != null ? ", " + weather.tempC + " °C" : "");
+          if(/orage/i.test(lab)){ dc = -2; tc += " — sors de l'eau"; }
+          else if(/couvert|pluie|bruine|averses/i.test(lab)){ dc = 0.8; tc += " — lumière diffuse, poissons moins méfiants"; }
+          else if(/dégagé/i.test(lab)){ dc = -0.5; tc += " — grand soleil, cherche l'ombre et la profondeur"; }
+          score += dc;
+          facteurs.push({ label: "Ciel", delta: dc, texte: tc });
+        }
+        score = Math.max(1, Math.min(10, Math.round(score * 2) / 2));
+        const label = score >= 8 ? "Excellent" : score >= 6.5 ? "Bon" : score >= 5 ? "Moyen" : score >= 3.5 ? "Faible" : "Très faible";
+        return { score, label, facteurs, partiel: !weather, solunar: s };
+      }
+      function scoreCardHtml(idx, weather){
+        const s = CATALOG[idx]; if(!s || s.la == null) return "";
+        const r = scoreJour(s.la, s.ln, new Date(), weather || null);
+        const sign = d => (d > 0 ? "+" : "") + String(d).replace(".", ",");
+        return `<div class="card"><h2>🎯 Score du jour : ${String(r.score).replace(".", ",")}/10 — ${esc(r.label)}</h2>
+          ${r.facteurs.map(f => `<div class="kv"><span>${esc(f.label)} (${sign(f.delta)})</span><b style="text-align:right;max-width:65%;">${esc(f.texte)}</b></div>`).join("")}
+          <p class="small muted" style="margin:8px 0 0;">${r.partiel ? "Score partiel (lune et lumière) — la météo du moment s'ajoutera quand elle sera chargée. " : ""}Estimation transparente d'après la lune, la lumière${weather ? ", la pression, le vent et le ciel" : ""} — un coup de pouce, pas une garantie.</p>
+        </div>`;
+      }
+
+      /* ---------- 4. Suggestion de leurre depuis SA boîte ---------- */
+      const LURE_GROUPES = [
+        { cle: "doré", mots: ["doré"] }, { cle: "brochet", mots: ["brochet"] },
+        { cle: "achigan", mots: ["achigan"] }, { cle: "truite", mots: ["truite", "omble", "ouananiche", "touladi"] },
+        { cle: "perchaude", mots: ["perchaude"] }, { cle: "maskinongé", mots: ["maskinongé"] },
+        { cle: "marigane", mots: ["marigane", "crapet"] }, { cle: "barbotte", mots: ["barbotte"] }
+      ];
+      function lureGroupesOf(names){
+        const out = new Set();
+        (names || []).forEach(n => {
+          const t = norm(String(n).replace(/\*$/, ""));
+          LURE_GROUPES.forEach(g => { if(g.mots.some(m => t.indexOf(norm(m)) >= 0)) out.add(g.cle); });
+        });
+        return [...out];
+      }
+      function suggestLures(speciesNames, weather, date){
+        date = date || new Date();
+        const groupes = lureGroupesOf(speciesNames);
+        const hiver = isWinterWindow(date);
+        const box = DB.lures.filter(l => l.status === "boite" && (l.qty == null || l.qty > 0));
+        const scored = box.map(l => {
+          let score = 0; const raisons = [];
+          const cat = LURE_CATALOG.find(x => norm(x.n) === norm(l.name));
+          const texte = norm([l.name, l.brand, l.type, l.color, l.notes, cat ? cat.t + " " + cat.d : ""].join(" "));
+          const prises = DB.catches.filter(c => c.lureId === l.id && !c.draft);
+          const prisesCibles = prises.filter(c => lureGroupesOf([c.species]).some(g => groupes.indexOf(g) >= 0));
+          if(prisesCibles.length){ score += 3 + Math.min(3, prisesCibles.length); raisons.push(prisesCibles.length + " prise(s) de tes espèces cibles avec ce leurre"); }
+          else if(prises.length){ score += 1; raisons.push(prises.length + " prise(s) déjà avec ce leurre"); }
+          groupes.forEach(g => { if(texte.indexOf(norm(g)) >= 0){ score += 2; raisons.push("fait pour le " + g); } });
+          const type = norm(l.type || (cat ? cat.t : ""));
+          const has = g => groupes.indexOf(g) >= 0;
+          if(/jig|tete plombee|tête plombée/.test(type + " " + texte) && (has("doré") || has("perchaude"))){ score += 1.5; raisons.push("jig près du fond, classique pour doré/perchaude"); }
+          if(/cuillere|cuillère/.test(type + " " + texte) && (has("brochet") || has("truite"))){ score += 1.5; raisons.push("cuillère vibrante pour brochet/truite"); }
+          if(/poisson-nageur|jerkbait|crankbait|minnow/.test(type + " " + texte) && (has("doré") || has("brochet") || has("achigan"))){ score += 1.5; raisons.push("poisson-nageur adapté à tes espèces"); }
+          if(/souple|worm|senko|tube/.test(type + " " + texte) && (has("achigan") || has("doré"))){ score += 1.5; raisons.push("leurre souple, présentation lente"); }
+          if(/mouche/.test(type + " " + texte) && has("truite")){ score += 2; raisons.push("mouche pour la truite"); }
+          if(/spinnerbait|buzzbait/.test(type + " " + texte) && (has("achigan") || has("brochet"))){ score += 1.5; raisons.push("spinnerbait près des herbiers"); }
+          if(/topwater|surface|grenouille|frog/.test(type + " " + texte) && has("achigan") && !hiver){ score += 1.5; raisons.push("surface, achigan en saison chaude"); }
+          if(hiver && /jigging|larme|glace|vertical/.test(texte)){ score += 2; raisons.push("leurre de jigging pour la glace"); }
+          if(weather){
+            if((weather.windKmh || 0) > 20 && /cuillere|cuillère|spinnerbait|jig/.test(type + " " + texte)){ score += 0.5; raisons.push("vent fort : leurre qui vibre et se lance loin"); }
+            const couleur = norm(l.color || "");
+            if(/couvert|pluie|bruine/.test(norm(weather.label || "")) && /noir|chartreuse|orange|rouge/.test(couleur)){ score += 0.5; raisons.push("couleur contrastée par ciel couvert"); }
+            if(/degage/.test(norm(weather.label || "")) && /argent|naturel|blanc|translucide/.test(couleur)){ score += 0.5; raisons.push("couleur naturelle par grand soleil"); }
+          }
+          return { lure: l, score, raisons: [...new Set(raisons)].slice(0, 3) };
+        }).filter(x => x.score > 0).sort((a, b) => b.score - a.score);
+        return scored.slice(0, 3);
+      }
+      function lureSuggestHtml(idx, weather){
+        const s = CATALOG[idx]; if(!s) return "";
+        const box = DB.lures.filter(l => l.status === "boite" && (l.qty == null || l.qty > 0));
+        if(!box.length)
+          return `<div class="card"><h2>🪝 Leurres à essayer ici</h2><p class="small muted" style="margin:4px 0 0;">Ta boîte est vide — ajoute tes leurres et l'appli te suggérera lesquels essayer selon les espèces du plan d'eau et les conditions.</p></div>`;
+        const sugg = suggestLures(speciesList(s), weather || null, new Date());
+        if(!sugg.length)
+          return `<div class="card"><h2>🪝 Leurres à essayer ici</h2><p class="small muted" style="margin:4px 0 0;">Aucune suggestion claire depuis ta boîte pour les espèces connues ici — fie-toi à ton expérience.</p></div>`;
+        return `<div class="card"><h2>🪝 Leurres à essayer ici — depuis ta boîte</h2>
+          ${sugg.map(x => `<button class="item" style="box-shadow:none;margin:6px 0 0;padding:0;" onclick="openLurePage('${x.lure.id}')">
+            ${x.lure.photo ? `<img class="thumb" src="${x.lure.photo}" alt="Photo du leurre : ${esc(x.lure.name)}" />` : `<span class="thumb" style="display:flex;align-items:center;justify-content:center;font-size:28px;">🪝</span>`}
+            <span class="grow"><span class="t">${esc(x.lure.name)}${x.lure.sizeLabel ? " · " + esc(x.lure.sizeLabel) : ""}</span><br/>
+            <span class="small muted">${esc(x.raisons.join(" · "))}</span></span><span style="font-size:20px;color:var(--muted);">›</span></button>`).join("")}
+          <p class="small muted" style="margin:8px 0 0;">Suggestions depuis tes leurres seulement, d'après les espèces du plan d'eau, tes prises passées et les conditions — hors ligne.</p>
+        </div>`;
+      }
+
+      /* ---------- 5. Jauge de sécurité glace + journal personnel ---------- */
+      // Seuils Société de sauvetage (glace neuve et transparente). Glace blanche :
+      // environ moitié moins résistante — il faut le double d'épaisseur.
+      const ICE_BANDS = [
+        { max: 10, couleur: "#c62828", texte: "Moins de 10 cm — ne t'aventure pas sur la glace" },
+        { max: 15, couleur: "#ef6c00", texte: "10 cm et plus — pêche à pied, une personne, avec prudence" },
+        { max: 20, couleur: "#f9a825", texte: "15 cm et plus — motoneige / VTT (glace claire)" },
+        { max: 999, couleur: "#2e7d32", texte: "20 cm et plus — glace épaisse, reste quand même vigilant (courants, entrées d'eau)" }
+      ];
+      function iceBandFor(cm, blanche){
+        const eff = blanche ? cm / 2 : cm;
+        return ICE_BANDS.find(b => eff < b.max) || ICE_BANDS[ICE_BANDS.length - 1];
+      }
+      function iceLogFor(idx){
+        return (DB.iceLog || []).filter(e => e.idx === idx).sort((a, b) => b.createdAt - a.createdAt);
+      }
+      function iceGaugeHtml(idx){
+        const log = iceLogFor(idx);
+        const last = log[0] || null;
+        const bands = ICE_BANDS.map(b => `<div style="display:flex;align-items:center;gap:8px;margin:4px 0;">
+            <span style="flex:0 0 14px;height:14px;border-radius:4px;background:${b.couleur};"></span>
+            <span class="small">${esc(b.texte)}</span></div>`).join("");
+        const lastHtml = last ? (() => {
+          const band = iceBandFor(last.cm, last.blanche);
+          const jours = Math.floor((Date.now() - last.createdAt) / 86400000);
+          return `<p class="small" style="margin:8px 0 0;">Ta dernière mesure ici : <b>${String(last.cm).replace(".", ",")} cm</b> (${last.blanche ? "glace blanche" : "glace claire"}) le ${fmtDate(last.date)}${jours > 2 ? " — il y a " + jours + " jours, <b>à revérifier</b>" : ""}.<br/><span style="color:${band.couleur};font-weight:700;">${esc(band.texte)}</span>${last.notes ? "<br/>" + esc(last.notes) : ""}</p>`;
+        })() : `<p class="small muted" style="margin:8px 0 0;">Aucune mesure d'épaisseur notée ici pour l'instant.</p>`;
+        const hist = log.length > 1 ? `<p class="small muted" style="margin:6px 0 0;">Historique : ${log.slice(0, 6).map(e => fmtDate(e.date) + " — " + String(e.cm).replace(".", ",") + " cm" + (e.blanche ? " (blanche)" : "")).join(" · ")}</p>` : "";
+        return `<h3 style="margin-top:14px;">🧊 Jauge de sécurité glace</h3>
+          <p class="small muted" style="margin:4px 0;">Seuils pour glace neuve et transparente (Société de sauvetage). La glace blanche ou pleine de neige est environ moitié moins résistante : vise le double d'épaisseur.</p>
+          ${bands}${lastHtml}${hist}
+          <button class="btn btn-ghost" style="margin-top:10px;" onclick="openIceLogForm(${idx})">📏 Noter une mesure d'épaisseur</button>`;
+      }
+      function openIceLogForm(idx){
+        const s = CATALOG[idx]; if(!s) return;
+        openSheet(`<h2>Mesure de glace — ${esc(s.n)}</h2>
+          <p class="small muted">Mesure à la tarière ou au ciseau, loin des courants et des entrées d'eau. Ton journal reste sur ton téléphone.</p>
+          <label class="flabel" for="iceCm">Épaisseur (cm)</label>
+          <input class="finput" id="iceCm" type="number" inputmode="decimal" step="0.5" min="0" placeholder="Ex. : 12" />
+          <div class="switch-row"><span class="grow">Glace blanche / pleine de neige</span><input type="checkbox" class="big" id="iceBlanche" /></div>
+          <label class="flabel" for="iceNotes">Notes (endroit, conditions)</label>
+          <textarea class="finput" id="iceNotes" placeholder="Ex. : Près de la descente, glace claire"></textarea>
+          <div style="height:14px"></div>
+          <button class="btn btn-accent" onclick="saveIceLog(${idx})">Enregistrer la mesure</button>`);
+      }
+      function saveIceLog(idx){
+        const cm = parseFloat(($("#iceCm") || {}).value || "");
+        if(!(cm > 0)){ toast("Entre l'épaisseur mesurée en cm."); return; }
+        if(!Array.isArray(DB.iceLog)) DB.iceLog = [];
+        DB.iceLog.push({ id: uid(), idx, date: todayISO(), cm: Math.round(cm * 10) / 10,
+          blanche: $("#iceBlanche").checked ? 1 : 0, notes: $("#iceNotes").value.trim(), createdAt: Date.now() });
+        saveDB(); closeSheet(); openSpotPage(idx); toast("Mesure de glace notée ✓");
+      }
+
+      /* ---------- 2. Portefeuille de permis : PDF + plein écran ---------- */
+      // La photo et les rappels existaient déjà ; on ajoute le PDF du permis
+      // numérique, l'affichage plein écran et le repère du 31 mars.
+      function permitMar31ISO(){
+        const now = new Date();
+        const y = (now.getMonth() > 2 || (now.getMonth() === 2 && now.getDate() > 31)) ? now.getFullYear() + 1 : now.getFullYear();
+        return y + "-03-31";
+      }
+      function setPermitExpiryMar31(){
+        const el = $("#permitDate"); if(el) el.value = permitMar31ISO();
+      }
+      function onPermitPdf(input){
+        const f = input.files && input.files[0]; if(!f) return;
+        if(f.size > 8 * 1024 * 1024){ toast("PDF trop gros (max 8 Mo) — garde plutôt une photo du permis."); input.value = ""; return; }
+        const r = new FileReader();
+        r.onload = () => {
+          permitStore.pdf = String(r.result || "");
+          const lab = $("#permitPdfLabel");
+          if(lab) lab.textContent = "PDF gardé : " + f.name + " ✓";
+          toast("PDF du permis gardé ✓");
+        };
+        r.onerror = () => toast("Impossible de lire ce PDF.");
+        r.readAsDataURL(f);
+      }
+      function removePermitPdf(){
+        permitStore.pdf = null;
+        const lab = $("#permitPdfLabel");
+        if(lab) lab.textContent = "Aucun PDF gardé pour l'instant.";
+      }
+      function openPermitPdf(){
+        const pdf = DB.settings.permitPdf; if(!pdf) return;
+        const w = window.open("", "_blank");
+        if(w){ w.document.write('<iframe src="' + pdf + '" style="border:0;width:100%;height:100vh"></iframe>'); w.document.close(); }
+        else toast("Ouverture du PDF bloquée — réessaie.");
+      }
+      function openPhotoFullscreen(src, alt){
+        if(!src) return;
+        const ov = document.createElement("div");
+        ov.setAttribute("role", "dialog");
+        ov.setAttribute("aria-label", alt || "Photo plein écran");
+        ov.style.cssText = "position:fixed;inset:0;z-index:9999;background:#000;display:flex;align-items:center;justify-content:center;";
+        ov.innerHTML = '<img src="' + src + '" alt="' + esc(alt || "") + '" style="max-width:100%;max-height:100%;object-fit:contain;" />'
+          + '<button type="button" aria-label="Fermer" style="position:absolute;top:14px;right:14px;min-width:52px;min-height:52px;border-radius:50%;border:0;font-size:24px;background:rgba(255,255,255,.9);">✕</button>';
+        ov.addEventListener("click", () => ov.remove());
+        document.body.appendChild(ov);
+      }
+
+      /* ---------- 6. Récap de saison partageable ---------- */
+      function seasonYears(){
+        const ys = [...new Set(DB.catches.filter(c => !c.draft && c.date).map(c => c.date.slice(0, 4)))].sort().reverse();
+        return ys.length ? ys : [String(new Date().getFullYear())];
+      }
+      function seasonRecapData(year){
+        const cs = DB.catches.filter(c => !c.draft && c.date && c.date.slice(0, 4) === String(year));
+        const withLen = cs.filter(c => c.lengthCm).sort((a, b) => b.lengthCm - a.lengthCm);
+        const count = (fn) => { const m = {}; cs.forEach(c => { const k = fn(c); if(k) m[k] = (m[k] || 0) + 1; });
+          const e = Object.entries(m).sort((a, b) => b[1] - a[1])[0]; return e ? { nom: e[0], n: e[1] } : null; };
+        return { year: String(year), total: cs.length, biggest: withLen[0] || null,
+          topSpecies: count(c => c.species), topSpot: count(c => c.spotName),
+          spots: new Set(cs.map(c => c.spotName).filter(Boolean)).size,
+          releasedPct: cs.length ? Math.round(cs.filter(c => c.released).length / cs.length * 100) : 0 };
+      }
+      function seasonRecapCardHtml(){
+        const years = seasonYears();
+        const y = years[0];
+        const d = seasonRecapData(y);
+        if(!d.total) return "";
+        return `<div class="card"><h2>🏆 Ma saison ${esc(y)}</h2>
+          <div class="kv"><span>Prises</span><b>${d.total}</b></div>
+          ${d.biggest ? `<div class="kv"><span>Plus gros poisson</span><b>${esc(d.biggest.species)} — ${fmtTaille(d.biggest.lengthCm)}</b></div>` : ""}
+          ${d.topSpecies ? `<div class="kv"><span>Espèce la plus pêchée</span><b>${esc(d.topSpecies.nom)} (${d.topSpecies.n})</b></div>` : ""}
+          ${d.topSpot ? `<div class="kv"><span>Coin le plus productif</span><b>${esc(d.topSpot.nom)} (${d.topSpot.n})</b></div>` : ""}
+          <div class="kv"><span>Plans d'eau visités</span><b>${d.spots}</b></div>
+          <div class="kv"><span>Remis à l'eau</span><b>${d.releasedPct} %</b></div>
+          <div class="btn-row" style="margin-top:12px;">
+            <select class="finput" id="recapYear" aria-label="Année du récap" style="width:auto;min-height:48px;">
+              ${years.map(yy => `<option value="${yy}"${yy === y ? " selected" : ""}>${yy}</option>`).join("")}
+            </select>
+            <button class="btn btn-accent" onclick="shareSeasonRecap()">📤 Partager mon récap</button>
+          </div>
+        </div>`;
+      }
+      function seasonRecapImage(year){
+        return new Promise(res => {
+          if(typeof document === "undefined"){ res(null); return; }
+          const d = seasonRecapData(year);
+          const W = 1080, H = 1350;
+          const cv = document.createElement("canvas"); cv.width = W; cv.height = H;
+          const x = cv.getContext("2d"); if(!x){ res(null); return; }
+          x.fillStyle = "#0e3a37"; x.fillRect(0, 0, W, H);
+          const drawText = () => {
+            x.fillStyle = "#ffffff"; x.font = "bold 84px sans-serif";
+            x.fillText("Ma saison " + d.year, 60, 920);
+            x.fillStyle = "#cfe8e4"; x.font = "50px sans-serif";
+            let y = 1010;
+            const ligne = t => { if(t){ x.fillText(t, 60, y); y += 72; } };
+            ligne(d.total + " prise(s) · " + d.spots + " plan(s) d'eau");
+            if(d.biggest) ligne("Plus gros : " + d.biggest.species + " — " + fmtTaille(d.biggest.lengthCm));
+            if(d.topSpecies) ligne("Espèce nº 1 : " + d.topSpecies.nom + " (" + d.topSpecies.n + ")");
+            if(d.topSpot) ligne("Meilleur coin : " + d.topSpot.nom);
+            x.fillStyle = "#8fc7bd"; x.font = "bold 40px sans-serif";
+            x.fillText("🎣 Le Carnet du Pêcheur", 60, 1290);
+            try{ res(cv.toDataURL("image/png")); }catch(e){ res(null); }
+          };
+          const drawFallback = () => { x.fillStyle = "#14655f"; x.fillRect(0, 0, W, 810); x.font = "300px sans-serif"; x.fillText("🏆", 390, 560); drawText(); };
+          if(d.biggest && d.biggest.photo){
+            const img = new Image();
+            img.onload = () => { const sc = Math.max(W / img.width, 810 / img.height);
+              x.drawImage(img, (W - img.width * sc) / 2, (810 - img.height * sc) / 2, img.width * sc, img.height * sc); drawText(); };
+            img.onerror = drawFallback; img.src = d.biggest.photo;
+          } else drawFallback();
+        });
+      }
+      async function shareSeasonRecap(){
+        const sel = $("#recapYear");
+        const year = sel ? sel.value : seasonYears()[0];
+        try{
+          toast("Préparation de l'image…");
+          const dataUrl = await seasonRecapImage(year);
+          if(!dataUrl){ toast("Impossible de créer l'image."); return; }
+          if(!isNativeApp()){
+            const a = document.createElement("a");
+            a.href = dataUrl; a.download = "ma-saison-" + year + ".png";
+            document.body.appendChild(a); a.click(); a.remove();
+            toast("Image téléchargée — partage-la où tu veux.");
+            return;
+          }
+          const FS = Capacitor.Plugins && Capacitor.Plugins.Filesystem, SH = Capacitor.Plugins && Capacitor.Plugins.Share;
+          if(!FS || !SH){ toast("Partage indisponible sur ce téléphone."); return; }
+          await FS.writeFile({ path: "recap-saison.png", data: (dataUrl.split(",")[1] || ""), directory: "CACHE" });
+          const r = await FS.getUri({ path: "recap-saison.png", directory: "CACHE" });
+          await SH.share({ title: "Ma saison " + year, text: "Ma saison de pêche " + year + " · Le Carnet du Pêcheur", files: [r.uri], dialogTitle: "Partager mon récap" });
+        }catch(e){
+          if(/cancel|annul/i.test(String((e && (e.message || e)) || ""))) return;
+          toast("Partage impossible — réessaie.");
+        }
+      }
+
+      /* ---------- 7. Secteurs personnels (coins étendus) ---------- */
+      function coinFieldsHtml(c){
+        c = c || {};
+        return `<label class="flabel" for="coinRadius">Rayon du secteur (mètres, facultatif)</label>
+          <input class="finput" id="coinRadius" type="number" inputmode="numeric" min="0" step="10" value="${c.radiusM || ""}" placeholder="Ex. : 150 pour une baie ou une pointe" />
+          <label class="flabel" for="coinSpecies">Espèces visées</label>
+          <input class="finput" id="coinSpecies" value="${esc(c.species || "")}" placeholder="Ex. : Doré, perchaude" />
+          <label class="flabel" for="coinSeasons">Saisons / conditions gagnantes</label>
+          <input class="finput" id="coinSeasons" value="${esc(c.seasons || "")}" placeholder="Ex. : Automne, vent d'ouest, tombée du jour" />`;
+      }
+      function readCoinFields(){
+        const r = parseFloat((($("#coinRadius") || {}).value) || "");
+        return { radiusM: r > 0 ? Math.round(r) : null,
+          species: (($("#coinSpecies") || {}).value || "").trim(),
+          seasons: (($("#coinSeasons") || {}).value || "").trim() };
+      }
+      function editCoin(id){
+        const c = coinById(id); if(!c) return;
+        openSheet(`<h2>Modifier le coin</h2>
+          <label class="flabel" for="coinName">Nom du coin</label>
+          <input class="finput" id="coinName" value="${esc(c.name)}" />
+          <label class="flabel" for="coinNotes">Notes</label>
+          <textarea class="finput" id="coinNotes">${esc(c.notes || "")}</textarea>
+          ${coinFieldsHtml(c)}
+          <div style="height:14px"></div>
+          <button class="btn btn-accent" onclick="saveCoinEdit('${c.id}')">Enregistrer</button>`);
+      }
+      function saveCoinEdit(id){
+        const c = coinById(id); if(!c) return;
+        const name = $("#coinName").value.trim(); if(!name){ toast("Donne un nom à ton coin."); return; }
+        Object.assign(c, { name, notes: $("#coinNotes").value.trim() }, readCoinFields());
+        saveDB(); closeSheet(); drawMarkers(); openCoinPage(id); toast("Coin mis à jour ✓");
+      }
+
+      /* ---------- 8. Bathymétrie personnelle importée (GPX / CSV) ---------- */
+      let bathyPersoLayer = null, bathyPersoOn = true;
+      function parseBathyGPX(text){
+        const pts = [];
+        const re = /<(?:trkpt|wpt)\b[^>]*\blat="(-?[\d.]+)"[^>]*\blon="(-?[\d.]+)"[^>]*>([\s\S]*?)<\/(?:trkpt|wpt)>/g;
+        let m;
+        while((m = re.exec(text)) !== null){
+          const lat = parseFloat(m[1]), lng = parseFloat(m[2]);
+          const inner = m[3] || "";
+          const dm = inner.match(/<(?:depth|gpxtpx:depth|osmand:depth)[^>]*>(-?[\d.]+)</i)
+                  || inner.match(/<ele>(-?[\d.]+)<\/ele>/i);
+          if(!dm) continue;
+          let depth = parseFloat(dm[1]);
+          if(depth < 0) depth = -depth;               // ele négatif = profondeur sous la surface
+          if(!(lat >= 44 && lat <= 63 && lng >= -80 && lng <= -57)) continue;
+          if(!(depth >= 0 && depth <= 300)) continue;
+          pts.push([Math.round(lat * 1e6) / 1e6, Math.round(lng * 1e6) / 1e6, Math.round(depth * 10) / 10]);
+        }
+        return pts;
+      }
+      function parseBathyCSV(text){
+        const lines = String(text || "").split(/\r?\n/).filter(l => l.trim());
+        if(!lines.length) return [];
+        const delim = lines[0].indexOf(";") >= 0 ? ";" : ",";
+        const head = lines[0].toLowerCase().split(delim).map(h => h.trim());
+        const find = names => head.findIndex(h => names.some(n => h.indexOf(n) >= 0));
+        let iLat = find(["lat"]), iLng = find(["lon", "lng", "long"]), iDep = find(["depth", "profondeur", "ele", "prof"]);
+        let start = 0;
+        if(iLat >= 0 && iLng >= 0 && iDep >= 0) start = 1;
+        else { iLat = 0; iLng = 1; iDep = 2; }
+        const pts = [];
+        for(let i = start; i < lines.length; i++){
+          const cols = lines[i].split(delim).map(x => parseFloat(String(x).trim().replace(",", ".")));
+          const lat = cols[iLat], lng = cols[iLng]; let depth = cols[iDep];
+          if(depth < 0) depth = -depth;
+          if(!(lat >= 44 && lat <= 63 && lng >= -80 && lng <= -57)) continue;
+          if(!(depth >= 0 && depth <= 300)) continue;
+          pts.push([Math.round(lat * 1e6) / 1e6, Math.round(lng * 1e6) / 1e6, Math.round(depth * 10) / 10]);
+        }
+        return pts;
+      }
+      function bathyDepthColor(d){
+        return d < 2 ? "#81d4fa" : d < 5 ? "#29b6f6" : d < 10 ? "#0288d1" : d < 20 ? "#01579b" : "#311b92";
+      }
+      function drawBathyPerso(){
+        if(!map || !bathyPersoLayer) return;
+        bathyPersoLayer.clearLayers();
+        if(!bathyPersoOn) return;
+        const b = map.getBounds().pad(0.1);
+        let drawn = 0;
+        for(const imp of (DB.bathyImports || [])){
+          for(const p of imp.points){
+            if(drawn >= 4000) break;
+            if(!b.contains([p[0], p[1]])) continue;
+            const m = L.circleMarker([p[0], p[1]], { radius: 3, color: bathyDepthColor(p[2]), weight: 1,
+              fillColor: bathyDepthColor(p[2]), fillOpacity: .8 });
+            m.bindTooltip("Ma profondeur : " + String(p[2]).replace(".", ",") + " m", { direction: "top", offset: [0, -4] });
+            bathyPersoLayer.addLayer(m); drawn++;
+          }
+          if(drawn >= 4000) break;
+        }
+      }
+      function openBathyImport(){
+        const list = (DB.bathyImports || []).map(imp =>
+          `<div class="kv"><span>${esc(imp.name)} · ${imp.points.length} points</span>
+             <button class="btn btn-ghost btn-sm" onclick="deleteBathyImport('${imp.id}')">Supprimer</button></div>`).join("");
+        openSheet(`<h2>Ma bathymétrie personnelle</h2>
+          <p class="small">Importe tes points de profondeur (export GPX ou CSV de ton sonar, ex. Deeper) : ils s'affichent sur la carte, par-dessus la bathymétrie officielle. Tout reste sur ton téléphone, hors ligne.</p>
+          <p class="small muted">Formats acceptés : GPX avec profondeur/élévation, CSV avec colonnes lat, lon, profondeur (mètres). Points hors Québec ignorés.</p>
+          <div class="photo-pick" style="margin-top:10px;">
+            <label>📂 Choisir un fichier GPX / CSV<input type="file" id="bathyFile" accept=".gpx,.csv,text/csv,application/gpx+xml" style="display:none" onchange="onBathyFile(this)" /></label>
+          </div>
+          ${list ? `<h3 style="margin-top:14px;">Imports gardés</h3>${list}` : `<p class="small muted" style="margin-top:10px;">Aucun import pour l'instant.</p>`}
+          <div style="height:12px"></div>
+          <button class="btn" onclick="closeSheet()">Fermer</button>`);
+      }
+      function onBathyFile(input){
+        const f = input.files && input.files[0]; if(!f) return;
+        if(f.size > 20 * 1024 * 1024){ toast("Fichier trop gros (max 20 Mo)."); return; }
+        const r = new FileReader();
+        r.onload = () => {
+          const text = String(r.result || "");
+          let pts = /\.gpx$/i.test(f.name) || text.indexOf("<gpx") >= 0 ? parseBathyGPX(text) : parseBathyCSV(text);
+          if(!pts.length){ toast("Aucun point de profondeur lisible dans ce fichier."); return; }
+          let note = "";
+          if(pts.length > 30000){
+            const step = Math.ceil(pts.length / 30000);
+            pts = pts.filter((_, i) => i % step === 0);
+            note = " (échantillonné à " + pts.length + " points)";
+          }
+          if(!Array.isArray(DB.bathyImports)) DB.bathyImports = [];
+          DB.bathyImports.push({ id: uid(), name: f.name, points: pts, createdAt: Date.now() });
+          saveDB(); drawBathyPerso(); openBathyImport();
+          toast("Bathymétrie importée : " + pts.length + " points" + note + " ✓");
+        };
+        r.onerror = () => toast("Impossible de lire ce fichier.");
+        r.readAsText(f);
+      }
+      function deleteBathyImport(id){
+        DB.bathyImports = (DB.bathyImports || []).filter(x => x.id !== id);
+        saveDB(); drawBathyPerso(); openBathyImport(); toast("Import supprimé.");
+      }
+
+      /* ---------- 10. Prise rapide en un toucher ---------- */
+      // Horodate et géolocalise immédiatement ; espèce/grandeur complétées plus
+      // tard. La tuile Android / montre demanderait du code natif (voir rapport).
+      function quickCatch(){
+        const trip = activeTrip();
+        const c = { id: uid(), createdAt: Date.now(), date: todayISO(), species: "À compléter", draft: 1,
+          spotName: trip ? (trip.spotName || null) : null, tripId: trip ? trip.id : null,
+          lat: null, lng: null, photo: null, lengthCm: null, uncertaintyCm: null,
+          lengthSource: "manuel", refMissing: false, released: 0, notes: "",
+          lureId: null, lureName: null, albumId: null, weather: null };
+        DB.catches.push(c); saveDB();
+        toast("Prise rapide enregistrée ⚡ — complète-la dans l'onglet Prises quand tu veux.");
+        if(currentTab === "catches") renderCatches();
+        if(currentTab === "home") renderHome();
+        if(navigator.geolocation){
+          try{ navigator.geolocation.getCurrentPosition(p => {
+            c.lat = p.coords.latitude; c.lng = p.coords.longitude;
+            if(!c.spotName){ const n = nearestSpotName(c.lat, c.lng); if(n) c.spotName = n; }
+            saveDB();
+            if(netOnline) fetchWeather(c.lat, c.lng, false).then(w => {
+              if(w){ c.weather = { label: w.label, tempC: w.tempC, windKmh: w.windKmh, pressureHpa: w.pressureHpa }; saveDB(); }
+            }).catch(() => {});
+            if(currentTab === "catches") renderCatches();
+          }, () => {}, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 }); }catch(e){}
+        }
+      }
+
       function renderStats(){
         const cs = DB.catches;
         const withLen = cs.filter(c=>c.lengthCm).sort((a,b)=>b.lengthCm-a.lengthCm);
@@ -6842,7 +7702,7 @@ ${c.river === "Rivière Rupert" ? `<div class="card alert-card"><h3>⚠ Sécurit
           </div>
           <div class="card"><h2>Coins les plus productifs</h2>
             ${topSpots.length ? topSpots.map(([n,count])=>`<div class="kv"><span>${esc(n)}</span><b>${count} prise${count>1?"s":""}</b></div>`).join("") : `<p class="small muted">Aucune prise avec plan d'eau pour l'instant.</p>`}
-          </div>${extraHtml}`;
+          </div>${extraHtml}${typeof seasonRecapCardHtml === "function" ? seasonRecapCardHtml() : ""}`;
       }
 
       // ==================== paquet hors ligne : export / import ====================
@@ -6889,7 +7749,7 @@ ${c.river === "Rivière Rupert" ? `<div class="card alert-card"><h3>⚠ Sécurit
       async function writeAutoBackup(FS, directory){
         const d = DB;
         const json = JSON.stringify({ app: "Le Carnet du Pêcheur — sauvegarde automatique", version: 1, exportedAt: new Date().toISOString(),
-          donnees: { lures: d.lures, catches: d.catches, albums: d.albums, coins: d.coins, trips: d.trips, spotNotes: d.spotNotes || {}, settings: d.settings } });
+          donnees: { lures: d.lures, catches: d.catches, albums: d.albums, coins: d.coins, trips: d.trips, spotNotes: d.spotNotes || {}, iceLog: d.iceLog || [], bathyImports: d.bathyImports || [], settings: d.settings } });
         const fin = AUTO_DIR + "/sauvegarde-" + todayISO() + ".json", tmp = AUTO_DIR + "/en-cours.tmp";
         try{ await FS.mkdir({ path: AUTO_DIR, directory, recursive: true }); }catch(e){ /* existe déjà */ }
         try{ await FS.deleteFile({ path: tmp, directory }); }catch(e){}
@@ -6952,7 +7812,7 @@ ${c.river === "Rivière Rupert" ? `<div class="card alert-card"><h3>⚠ Sécurit
         const pack = { app: "Le Carnet du Pêcheur — version autonome", version: 1, exportedAt: new Date().toISOString(),
           catalog: CATALOG, zones: ZONES, reglementsSaison: REGLEMENTS_SAISON,
           meteo: weatherLsLoad(), theme: (function(){ try{ return localStorage.getItem("appliPecheTheme"); }catch(e){ return null; } })(),
-          donnees: { lures: DB.lures, catches: DB.catches, albums: DB.albums, coins: DB.coins, trips: DB.trips, spotNotes: DB.spotNotes || {}, settings: DB.settings } };
+          donnees: { lures: DB.lures, catches: DB.catches, albums: DB.albums, coins: DB.coins, trips: DB.trips, spotNotes: DB.spotNotes || {}, iceLog: DB.iceLog || [], bathyImports: DB.bathyImports || [], settings: DB.settings } };
         const json = JSON.stringify(pack);
         const fileName = "paquet-peche-" + todayISO() + ".json";
         if(isNativeApp()){
@@ -7042,7 +7902,7 @@ ${c.river === "Rivière Rupert" ? `<div class="card alert-card"><h3>⚠ Sécurit
       // desinscrit les service workers, puis recharge la page une seule
       // fois. Les donnees enregistrees (prises, leurres, reglages) ne
       // sont pas touchees.
-      var APP_VERSION = 25;
+      var APP_VERSION = 26;
       (function () {
         try {
           fetch("assets/version.json?t=" + Date.now(), { cache: "no-store" })
