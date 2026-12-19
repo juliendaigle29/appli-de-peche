@@ -2524,6 +2524,7 @@
 
       // ==================== navigation ====================
       let currentTab = "home";
+      let pageCatchId = null; // id de la prise dont la fiche est ouverte (page), sinon null
       function go(tab){
         currentTab = tab;
         document.querySelectorAll(".view").forEach(v=>v.classList.remove("active"));
@@ -2540,8 +2541,8 @@
       }
       function openSheet(html){ $("#sheetBody").innerHTML = html; $("#overlay").classList.add("open"); }
       function closeSheet(){ $("#overlay").classList.remove("open"); }
-      function openPage(title, html){ $("#pageTitle").textContent = title; $("#pageBody").innerHTML = html; $("#page").classList.add("open"); $("#page").scrollTop = 0; }
-      function closePage(){ $("#page").classList.remove("open"); if(currentTab==="catches") renderCatches(); if(currentTab==="lures") renderLures(); if(currentTab==="home") renderHome(); if(currentTab==="map" && spotListShown) renderSpotList(); }
+      function openPage(title, html){ pageCatchId = null; $("#pageTitle").textContent = title; $("#pageBody").innerHTML = html; $("#page").classList.add("open"); $("#page").scrollTop = 0; }
+      function closePage(){ pageCatchId = null; $("#page").classList.remove("open"); if(currentTab==="catches") renderCatches(); if(currentTab==="lures") renderLures(); if(currentTab==="home") renderHome(); if(currentTab==="stats") renderStats(); if(currentTab==="map" && spotListShown) renderSpotList(); }
 
       // ==================== rappels (saison + permis) ====================
       const MOIS_FR = {janv:0, "févr":1, fevr:1, mars:2, avr:3, mai:4, juin:5, juil:6, "août":7, aout:7, sept:8, oct:9, nov:10, "déc":11, dec:11};
@@ -2661,13 +2662,12 @@
         $("#homeTrip").innerHTML = trip
           ? `<div class="trip-banner"><h2>🎣 Sortie en cours</h2>
                <p style="margin:4px 0 12px;">${esc(trip.spotName || "Sans plan d'eau précisé")} · commencée à ${new Date(trip.startedAt).toLocaleTimeString("fr-CA",{hour:"numeric",minute:"2-digit"})} · ${DB.catches.filter(c=>c.tripId===trip.id).length} prise(s)</p>
-               <div class="btn-row"><button class="btn btn-accent" onclick="quickCatch()">⚡ Prise rapide</button><button class="btn btn-ghost" onclick="endTrip()">Terminer</button></div></div>`
-          : `<button class="btn" style="margin-top:12px;min-height:56px;font-size:17px;" onclick="openTripSheet()">🎣 Je pars pêcher</button>
-             <button class="btn btn-accent" style="margin-top:10px;min-height:56px;font-size:17px;" onclick="quickCatch()">⚡ Prise rapide</button>`;
+               <div class="btn-row"><button class="btn btn-ghost" onclick="endTrip()">Terminer</button></div></div>`
+          : `<button class="btn" style="margin-top:12px;min-height:56px;font-size:17px;" onclick="openTripSheet()">🎣 Je pars pêcher</button>`;
         renderAlerts(); renderDocs(); updateNetChip(); renderHomeSolunar();
         const recent = DB.catches.slice().sort((a,b)=>b.createdAt-a.createdAt).slice(0,3);
         $("#homeRecent").innerHTML = recent.length
-          ? `<h2 class="sec-title">Dernières prises</h2>` + recent.map(catchItemHtml).join("")
+          ? `<h2 class="sec-title">Dernières prises</h2>` + recent.map(c=>catchItemHtml(c, true)).join("")
           : `<div class="card"><h2>Bienvenue !</h2><p class="small" style="margin:4px 0 0;">Enregistre ta première prise avec le gros bouton orange, explore les ${CATALOG.length} plans d'eau du Québec dans l'onglet Carte, et remplis ta boîte à leurres. Tout est sauvegardé ici, sur ton téléphone.</p></div>`;
         const s = DB.settings;
         $("#homeSettings").innerHTML = `
@@ -2889,15 +2889,17 @@
 
       // ==================== prises : liste et fiche ====================
       let albumFilter = "all";
-      function catchItemHtml(c){
-        return `<button class="item" onclick="${c.draft ? "openCatchForm({editId:'" + c.id + "'})" : "openCatchPage('" + c.id + "')"}">
+      function catchItemHtml(c, withDelete){
+        const del = withDelete === true
+          ? `<button class="btn btn-danger" style="width:54px;flex:none;align-self:stretch;font-size:20px;" aria-label="Supprimer cette prise" onclick="confirmDeleteCatch('${c.id}')">🗑</button>` : "";
+        return `<div style="display:flex;gap:8px;align-items:stretch;"><button class="item" style="flex:1;min-width:0;" onclick="${c.draft ? "openCatchForm({editId:'" + c.id + "'})" : "openCatchPage('" + c.id + "')"}">
           ${c.photo ? `<img class="thumb" src="${c.photo}" alt="Photo de la prise : ${esc(c.species)}" />` : `<span class="thumb" style="display:flex;align-items:center;justify-content:center;font-size:28px;">🐟</span>`}
           <span class="grow"><span class="t">${esc(c.species)}</span><br/>
           <span class="small muted">${esc(c.spotName||"Sans plan d'eau")} · ${fmtDate(c.date)}</span><br/>
           ${c.lengthCm ? `<span class="badge">${fmtTaille(c.lengthCm)}</span>` : `<span class="badge badge-warn">Grandeur à compléter</span>`}
           ${c.refMissing ? `<span class="badge badge-warn">Référence manquante</span>` : ""}
-          ${c.released ? `<span class="badge">Remis à l'eau</span>` : ""}${c.draft ? `<span class="badge badge-warn">⚡ À compléter</span>` : ""}</span>
-          <span style="font-size:20px;color:var(--muted);">›</span></button>`;
+          ${c.released ? `<span class="badge">Remis à l'eau</span>` : ""}${c.draft ? `<span class="badge badge-warn">À compléter</span>` : ""}</span>
+          <span style="font-size:20px;color:var(--muted);">›</span></button>${del}</div>`;
       }
       function renderCatches(){
         const bar = [`<button class="chip ${albumFilter==="all"?"on":""}" onclick="setAlbumFilter('all')">Toutes</button>`,
@@ -2907,13 +2909,12 @@
           <div class="btn-row" style="margin-top:10px;">
             <button class="btn btn-ghost btn-sm" onclick="openAlbumForm()">＋ Nouvel album</button>
             ${albumFilter!=="all" && albumFilter!=="none" ? `<button class="btn btn-ghost btn-sm" onclick="renameAlbum()">Renommer l'album</button><button class="btn btn-ghost btn-sm" onclick="deleteAlbum()">Supprimer l'album</button>` : ""}
-            <button class="btn btn-ghost btn-sm" style="margin-left:auto;" onclick="quickCatch()">⚡ Rapide</button>
-            <button class="btn btn-accent btn-sm" onclick="openCatchForm({})">＋ Prise</button>
+            <button class="btn btn-accent btn-sm" style="margin-left:auto;" onclick="openCatchForm({})">＋ Prise</button>
           </div>`;
         let list = DB.catches.slice().sort((a,b)=>b.createdAt-a.createdAt);
         if(albumFilter==="none") list = list.filter(c=>!c.albumId);
         else if(albumFilter!=="all") list = list.filter(c=>c.albumId===albumFilter);
-        $("#catchList").innerHTML = list.length ? list.map(catchItemHtml).join("")
+        $("#catchList").innerHTML = list.length ? list.map(c=>catchItemHtml(c, true)).join("")
           : `<div class="empty">Aucune prise ici pour le moment.<br/>Touche « ＋ Prise » pour enregistrer ta première prise.</div>`;
       }
       function setAlbumFilter(f){ albumFilter = f; renderCatches(); }
@@ -2980,16 +2981,36 @@
             <div class="btn-row">
               <button class="btn btn-ghost" onclick="shareCatch('${c.id}')">📤 Partager</button>
               <button class="btn btn-ghost" onclick="openCatchForm({editId:'${c.id}'})">Modifier la fiche</button>
-              <button class="btn btn-danger" onclick="confirmDeleteCatch('${c.id}')">Supprimer</button>
             </div>
+            <button class="btn btn-danger" style="margin-top:10px;min-height:56px;" onclick="confirmDeleteCatch('${c.id}')">🗑 Supprimer cette prise</button>
           </div>`);
+        pageCatchId = id;
       }
-      function confirmDeleteCatch(id){
-        openSheet(`<h2>Supprimer cette prise ?</h2><p class="small">Elle disparaîtra de tes prises, de tes albums et de tes statistiques.</p>
-          <div class="btn-row"><button class="btn btn-ghost" onclick="closeSheet()">Annuler</button>
-          <button class="btn btn-danger" onclick="doDeleteCatch('${id}')">Supprimer</button></div>`);
+      function confirmDeleteCatch(id, fromForm){
+        const c = DB.catches.find(x=>x.id===id); if(!c) return;
+        const quoi = c.draft ? "ce brouillon" : "cette prise";
+        openSheet(`<h2>Supprimer ${quoi} ?</h2>
+          <p class="small"><b>${esc(c.species)}</b> · ${esc(c.spotName||"Sans plan d'eau")} · ${fmtDate(c.date)}${c.lengthCm ? " · " + fmtTaille(c.lengthCm) : ""}</p>
+          <p class="small">Elle disparaîtra pour de bon de tes prises, de tes albums et de tes statistiques${c.photo ? ", photo comprise" : ""}. C'est définitif, on ne peut pas la ramener.</p>
+          <div class="btn-row"><button class="btn btn-ghost" style="min-height:56px;" onclick="${fromForm ? "openCatchForm({editId:'" + id + "'})" : "closeSheet()"}">Annuler</button>
+          <button class="btn btn-danger" style="min-height:56px;" onclick="doDeleteCatch('${id}')">🗑 Supprimer</button></div>`);
       }
-      function doDeleteCatch(id){ DB.catches = DB.catches.filter(c=>c.id!==id); saveDB(); closeSheet(); closePage(); toast("Prise supprimée."); }
+      function doDeleteCatch(id){
+        const c = DB.catches.find(x=>x.id===id);
+        // La photo est une data URL dans l'entrée même : filtrer l'entrée
+        // supprime la photo avec. Stats, quota, leurres et récap de saison
+        // se recalculent depuis DB.catches à chaque affichage.
+        DB.catches = DB.catches.filter(x=>x.id!==id);
+        saveDB(); closeSheet();
+        if(pageCatchId === id) closePage();
+        else {
+          if(currentTab==="catches") renderCatches();
+          if(currentTab==="home") renderHome();
+          if(currentTab==="stats") renderStats();
+          if(currentTab==="lures") renderLures();
+        }
+        toast(c && c.draft ? "Brouillon supprimé." : "Prise supprimée.");
+      }
 
       // ---- mesure : saisie manuelle ou sur la photo avec la pince ----
       function openMeasureSheet(id){
@@ -3150,6 +3171,7 @@
           <textarea class="finput" id="cfNotes" placeholder="Ex. : Pris au lever du soleil, près des herbiers">${edit ? esc(edit.notes||"") : ""}</textarea>
           <div style="height:16px"></div>
           <button class="btn btn-accent" style="min-height:60px;font-size:18px;" onclick="saveCatch()">${edit ? "Enregistrer les changements" : "Enregistrer la prise"}</button>
+          ${edit ? `<button class="btn btn-danger" style="margin-top:10px;min-height:56px;" onclick="confirmDeleteCatch('${edit.id}', true)">🗑 Supprimer ${edit.draft ? "ce brouillon" : "cette prise"}</button>` : ""}
           ${catchForm.stayOpen ? `<p class="small muted" style="text-align:center;margin-top:8px;">Mode sortie : le formulaire reste ouvert, prêt pour la prise suivante.</p>` : ""}`);
         bindPhotoInput("cfPhoto", "cfPreview", { get val(){return catchForm.photo;}, set val(v){ catchForm.photo = v; onCfPhotoChanged(); } });
         bindPhotoInput("cfPhoto2", "cfPreview", { get val(){return catchForm.photo;}, set val(v){ catchForm.photo = v; onCfPhotoChanged(); } });
@@ -6934,8 +6956,9 @@ ${c.river === "Rivière Rupert" ? `<div class="card alert-card"><h3>⚠ Sécurit
          données déjà embarquées seulement, aucune donnée inventée.
          1 verdict du jour · 2 permis (PDF/plein écran) · 3 score expliqué
          4 leurres de SA boîte · 5 jauge + journal de glace · 6 récap de
-         saison · 7 secteurs personnels · 8 bathymétrie personnelle
-         importée · 10 prise rapide en un toucher (version dans l'appli).
+         saison · 7 secteurs personnels · 8 bathymétrie personnelle importée.
+         (10 prise rapide : retirée le 2026-12-18 au soir à la demande de
+         Julien ; les brouillons existants restent lisibles/supprimables.)
          ============================================================ */
 
       /* ---------- 1. Verdict du jour ---------- */
@@ -7620,33 +7643,6 @@ ${c.river === "Rivière Rupert" ? `<div class="card alert-card"><h3>⚠ Sécurit
         saveDB(); drawBathyPerso(); openBathyImport(); toast("Import supprimé.");
       }
 
-      /* ---------- 10. Prise rapide en un toucher ---------- */
-      // Horodate et géolocalise immédiatement ; espèce/grandeur complétées plus
-      // tard. La tuile Android / montre demanderait du code natif (voir rapport).
-      function quickCatch(){
-        const trip = activeTrip();
-        const c = { id: uid(), createdAt: Date.now(), date: todayISO(), species: "À compléter", draft: 1,
-          spotName: trip ? (trip.spotName || null) : null, tripId: trip ? trip.id : null,
-          lat: null, lng: null, photo: null, lengthCm: null, uncertaintyCm: null,
-          lengthSource: "manuel", refMissing: false, released: 0, notes: "",
-          lureId: null, lureName: null, albumId: null, weather: null };
-        DB.catches.push(c); saveDB();
-        toast("Prise rapide enregistrée ⚡ — complète-la dans l'onglet Prises quand tu veux.");
-        if(currentTab === "catches") renderCatches();
-        if(currentTab === "home") renderHome();
-        if(navigator.geolocation){
-          try{ navigator.geolocation.getCurrentPosition(p => {
-            c.lat = p.coords.latitude; c.lng = p.coords.longitude;
-            if(!c.spotName){ const n = nearestSpotName(c.lat, c.lng); if(n) c.spotName = n; }
-            saveDB();
-            if(netOnline) fetchWeather(c.lat, c.lng, false).then(w => {
-              if(w){ c.weather = { label: w.label, tempC: w.tempC, windKmh: w.windKmh, pressureHpa: w.pressureHpa }; saveDB(); }
-            }).catch(() => {});
-            if(currentTab === "catches") renderCatches();
-          }, () => {}, { enableHighAccuracy: true, timeout: 12000, maximumAge: 60000 }); }catch(e){}
-        }
-      }
-
       function renderStats(){
         const cs = DB.catches;
         const withLen = cs.filter(c=>c.lengthCm).sort((a,b)=>b.lengthCm-a.lengthCm);
@@ -7902,7 +7898,7 @@ ${c.river === "Rivière Rupert" ? `<div class="card alert-card"><h3>⚠ Sécurit
       // desinscrit les service workers, puis recharge la page une seule
       // fois. Les donnees enregistrees (prises, leurres, reglages) ne
       // sont pas touchees.
-      var APP_VERSION = 26;
+      var APP_VERSION = 27;
       (function () {
         try {
           fetch("assets/version.json?t=" + Date.now(), { cache: "no-store" })
