@@ -347,6 +347,7 @@
         <button type="button" class="map-legend-btn" onclick="this.parentNode.classList.toggle('open')">🛠️ Outils ▾</button>
         <div class="map-tools-body">
           <button class="btn btn-ghost" id="locateBtn" onclick="locateMe()">📍 Ma position</button>
+          <button class="btn btn-ghost" id="baseBtn" onclick="toggleBaseMap()">🛰 Satellite : Esri</button>
           <button class="btn btn-ghost" id="roadsBtn" onclick="toggleRoads()">🛣 Routes affichées</button>
           <button class="btn btn-ghost" id="wadeBtn" onclick="toggleWade()">🥾 Pêche à gué</button>
           <button class="btn btn-ghost" id="iceBtn" onclick="toggleIce()">❄️ Pêche sur glace</button>
@@ -404,6 +405,7 @@
           <div class="sub" data-layer="nord-halts" onclick="toggleLegendLayer('nord-halts')"><i style="background:#5c6bc0"></i>Halte</div>
           <div class="sub" data-layer="nord-fuel" onclick="toggleLegendLayer('nord-fuel')"><i style="background:#2e7d32"></i>Essence</div>
           <div class="sub" data-layer="nord-spots" onclick="toggleLegendLayer('nord-spots')"><i style="background:#f9a825"></i>Spot du Nord</div>
+          <div data-layer="nord-hydro" onclick="toggleLegendLayer('nord-hydro')"><i style="background:#29b6f6;border-radius:2px;height:4px"></i>Contours des lacs du Nord (© OpenStreetMap)</div>
           <div data-layer="bathy" onclick="toggleLegendLayer('bathy')"><i style="background:#00acc1;border-radius:2px;height:4px"></i>Ligne de profondeur</div>
           <div data-layer="bathy-perso" onclick="toggleLegendLayer('bathy-perso')"><i style="background:#0288d1"></i>Ma bathymétrie importée</div>
         </div>
@@ -5239,6 +5241,227 @@ const SALMON_RIVERS = new Set([73,74,75,79,140,2214,2232,2273,2276,2308,2311,232
       let iceOnly = false;
       const launchMarkers = [];
       let userMarker = null, userAccuracy = null, userWatchId = null, userTracking = false;
+      // ===== Repli anti-placeholder Esri (2026-12-20) =====
+      // Julien : « Dans la carte quand je zome trop dans le nord sa marque
+      // map data not yet available ». Vérifié par téléchargement de tuiles
+      // le 2026-12-20 : l'imagerie Esri réelle s'arrête à z17 dans le Grand
+      // Nord (Radisson, LG-4, Mirage, Caniapiscau, Kuujjuaq, 52°N et 55°N :
+      // z17 réelle, z18/z19 = tuile grise « Map data not yet available »,
+      // 2 521 octets, identique partout) ; z18 à Chibougamau, Matagami,
+      // 48°N et 50°N ; z19 à Sherbrooke et Val-d'Or. En rétina, la tuile
+      // demandée = zoom carte + 1 : le message apparaissait donc dès le
+      // zoom carte 17 dans le Nord. Les couches noms/routes, elles,
+      // deviennent simplement transparentes passé leur limite (z17/z18) :
+      // les noms et routes disparaissaient en zoomant.
+      // Correctif : chaque tuile est inspectée à l'arrivée. Si c'est le
+      // placeholder Esri (imagerie) ou une tuile entièrement transparente
+      // (noms/routes, ou tuile vide hors ligne), on affiche à la place le
+      // quadrant exact de la tuile parente la plus proche qui contient de
+      // vraies données, agrandi. La géographie reste exacte, le Sud garde
+      // son imagerie z19 nette, et le message d'Esri ne peut plus jamais
+      // s'afficher. Limite honnête : dans le Nord, passé le zoom carte 16,
+      // l'image est l'imagerie z17 agrandie — plus floue, mais utilisable.
+      const tileVerdictCache = new Map();
+      function tileAncestorOf(coords, levels){
+        const f = Math.pow(2, levels);
+        return { x: Math.floor(coords.x / f), y: Math.floor(coords.y / f), z: coords.z - levels };
+      }
+      // Style de l'image parente dans la tuile : agrandie 2^levels fois,
+      // décalée pour montrer exactement le quadrant de la tuile demandée.
+      function tileFallbackStyle(coords, ancestor){
+        const levels = coords.z - ancestor.z, f = Math.pow(2, levels);
+        const ox = coords.x - ancestor.x * f, oy = coords.y - ancestor.y * f;
+        return { widthPct: f * 100, leftPct: -ox * 100, topPct: -oy * 100 };
+      }
+      // Détection du placeholder Esri sur les pixels RGBA d'un échantillon :
+      // fond gris uniforme ~204 (94 % des pixels de la tuile réelle testée),
+      // coins exactement gris. Une vraie tuile (forêt, eau, neige) n'a pas
+      // 85 % de pixels gris neutres entre 190 et 220.
+      function isEsriPlaceholderPixels(data){
+        let gray = 0, total = 0;
+        for(let i = 0; i + 3 < data.length; i += 4){
+          const r = data[i], g = data[i + 1], b = data[i + 2];
+          total++;
+          if(r >= 190 && r <= 220 && Math.abs(r - g) <= 8 && Math.abs(g - b) <= 8) gray++;
+        }
+        return total > 0 && gray / total > 0.85;
+      }
+      function isTransparentPixels(data){
+        let clear = 0, total = 0;
+        for(let i = 3; i < data.length; i += 4){ total++; if(data[i] < 10) clear++; }
+        return total > 0 && clear / total > 0.995;
+      }
+      // Inspecte une image de tuile chargée : "bad" si placeholder/vide.
+      function tileImageVerdict(img, kind){
+        try{
+          if(!img.naturalWidth || img.naturalWidth <= 1) return "bad"; // tuile vide hors ligne (1x1)
+          const cv = document.createElement("canvas"); cv.width = 48; cv.height = 48;
+          const cx = cv.getContext("2d", { willReadFrequently: true });
+          cx.drawImage(img, 0, 0, 48, 48);
+          const data = cx.getImageData(0, 0, 48, 48).data;
+          if(kind === "imagery") return isEsriPlaceholderPixels(data) ? "bad" : "ok";
+          return isTransparentPixels(data) ? "bad" : "ok";
+        }catch(e){ return "ok"; } // canvas illisible : on affiche la tuile telle quelle
+      }
+      // Couche de tuiles avec repli : kind "imagery" (placeholder Esri) ou
+      // "reference" (noms/routes transparents). On ne recule que là où le
+      // problème existe (tuiles z14+ imagerie, z17+ référence) pour ne pas
+      // multiplier les requêtes aux zooms ordinaires.
+      function makeFallbackTileLayer(url, opts){
+        const kind = opts.fallbackKind || "imagery";
+        const minTileZ = kind === "imagery" ? 14 : 17;
+        const maxLevels = kind === "imagery" ? 7 : 3;
+        const Layer = L.TileLayer.extend({
+          createTile(coords, done){
+            const tile = document.createElement("div");
+            tile.style.overflow = "hidden";
+            const img = document.createElement("img");
+            img.alt = "";
+            img.setAttribute("role", "presentation");
+            img.style.position = "absolute";
+            img.style.maxWidth = "none";
+            tile.appendChild(img);
+            const layer = this;
+            let finished = false;
+            const finish = err => { if(!finished){ finished = true; done(err || null, tile); } };
+            const show = (c, levels) => {
+              const st = tileFallbackStyle(coords, c);
+              img.style.width = st.widthPct + "%";
+              img.style.height = st.widthPct + "%";
+              img.style.left = st.leftPct + "%";
+              img.style.top = st.topPct + "%";
+              // URL construite à la main : getTileUrl() de Leaflet force le zoom
+              // courant, il ne sait pas demander une tuile parente.
+              const u = layer._url.replace("{z}", c.z + (layer.options.zoomOffset || 0)).replace("{x}", c.x).replace("{y}", c.y);
+              const cached = tileVerdictCache.get(u);
+              img.onload = () => {
+                const verdict = cached || tileImageVerdict(img, kind);
+                if(tileVerdictCache.size > 4000) tileVerdictCache.clear();
+                tileVerdictCache.set(u, verdict);
+                if(verdict === "bad" && coords.z >= minTileZ && levels < maxLevels && c.z > 10){
+                  show(tileAncestorOf(coords, levels + 1), levels + 1);
+                } else finish(null);
+              };
+              img.onerror = () => {
+                if(coords.z >= minTileZ && levels < maxLevels && c.z > 10){
+                  show(tileAncestorOf(coords, levels + 1), levels + 1);
+                } else finish(null);
+              };
+              img.crossOrigin = "anonymous";
+              img.src = u;
+            };
+            show(coords, 0);
+            return tile;
+          }
+        });
+        const o = Object.assign({}, opts); delete o.fallbackKind;
+        return new Layer(url, o);
+      }
+      let imageryLayer = null, gqLayer = null, baseGqOn = false;
+      // Fond de carte sélectionnable (2026-12-20, demande de Julien :
+      // « Trouve moi une carte que je peux zoomer plus »). Esri reste le
+      // défaut ; « Satellite Québec » = Imagerie_GQ, la mosaïque continue
+      // du gouvernement du Québec (MRNF), testée par tuiles le 2026-12-20 :
+      // contenu réel sans placeholder jusqu'à z20+ aux 5 points du Nord
+      // testés (Radisson, LG-4, Caniapiscau, Kuujjuaq, 55°N) et alignement
+      // confirmé contre Esri (corrélation 0,73-0,90). Nuance honnête : dans
+      // le Nord reculé, c'est une mosaïque ~10 m agrandie, floue passé z15
+      // environ — pas plus de détail qu'Esri, mais une image continue ;
+      // dans les villages/aéroports du Nord et tout le Sud, vrai détail
+      // aérien qui zoome plus loin qu'Esri. Licence : imagerie
+      // orthorectifiée majoritairement CC BY 4.0, mosaïque à confirmer par
+      // écrit au MRNF avant une vente de l'appli. Attribution affichée.
+      const GQ_TILE_URL = "https://servicesmatriciels.mern.gouv.qc.ca/erdas-iws/ogc/wmts/Imagerie_Continue/Imagerie_GQ/default/GoogleMapsCompatibleExt2:epsg:3857/{z}/{y}/{x}.jpg";
+      function toggleBaseMap(){
+        if(!map || !imageryLayer || !gqLayer) return;
+        baseGqOn = !baseGqOn;
+        if(baseGqOn){ map.removeLayer(imageryLayer); gqLayer.addTo(map); if(placesLayer) placesLayer.bringToFront(); if(roadsLayer && roadsOn) roadsLayer.bringToFront(); }
+        else { map.removeLayer(gqLayer); imageryLayer.addTo(map); if(placesLayer) placesLayer.bringToFront(); if(roadsLayer && roadsOn) roadsLayer.bringToFront(); }
+        const b = document.getElementById("baseBtn");
+        if(b) b.textContent = baseGqOn ? "🛰 Satellite : Québec (GQ)" : "🛰 Satellite : Esri";
+        toast(baseGqOn ? "Satellite Québec (gouvernement du Québec) : zoome plus loin dans le Nord, plus flou en région reculée." : "Satellite Esri : le plus net là où il a de l'imagerie.");
+      }
+      // ===== Contours des lacs du Nord, fabriqués (2026-12-20) =====
+      // Julien : « Fait s'en une au pire » — aucune imagerie légale ne
+      // zoome plus fin qu'Esri z17 dans le Nord reculé, alors on a fabriqué
+      // notre couche : contours réels des lacs depuis OpenStreetMap
+      // (© les contributeurs OpenStreetMap, licence ODbL), polygones d'eau
+      // >= 0,05 km2 à moins de 25 km des routes Billy-Diamond et
+      // Transtaïga et à moins de 30 km de Kuujjuaq, simplifiés à ~11 m :
+      // 5 631 polygones, 531 469 points, asset de 1,8 Mo chargé à la
+      // demande (assets/nord-hydro.js, dans le cache hors ligne). Les
+      // formes viennent de vraies données, rien d'inventé ; les contours
+      // restent nets à tous les zooms (vectoriel), par-dessus le satellite
+      // agrandi. Couverture honnête : les corridors des routes du Nord et
+      // Kuujjuaq, pas tout le Nord-du-Québec (le fichier complet pesait
+      // 10 à 16 Mo — trop pour l'APK).
+      let nordHydroLayer = null, nordHydroOn = true, nordHydroPolys = null, nordHydroLoading = null, nordHydroRenderer = null;
+      function decodeNordHydro(buf){
+        const u8 = new Uint8Array(buf);
+        let pos = 0;
+        const varint = () => { let r = 0, s = 0; while(true){ const b = u8[pos++]; r += (b & 0x7f) * Math.pow(2, s); if(!(b & 0x80)) return r; s += 7; } };
+        const zz = v => v % 2 === 0 ? v / 2 : -(v + 1) / 2;
+        const polys = [];
+        while(pos < u8.length){
+          const np = varint();
+          for(let p = 0; p < np; p++){
+            const nr = varint(), rings = [];
+            let minLat = 90, minLon = 180, maxLat = -90, maxLon = -180;
+            for(let r = 0; r < nr; r++){
+              const cnt = varint(), ring = [];
+              let x = 0, y = 0;
+              for(let i = 0; i < cnt; i++){
+                x += zz(varint()); y += zz(varint());
+                const lon = x / 1e5, lat = y / 1e5;
+                ring.push([lat, lon]);
+                if(lat < minLat) minLat = lat; if(lat > maxLat) maxLat = lat;
+                if(lon < minLon) minLon = lon; if(lon > maxLon) maxLon = lon;
+              }
+              rings.push(ring);
+            }
+            polys.push({ b: [minLat, minLon, maxLat, maxLon], rings });
+          }
+        }
+        return polys;
+      }
+      function loadNordHydro(){
+        if(nordHydroPolys) return Promise.resolve(true);
+        if(nordHydroLoading) return nordHydroLoading;
+        nordHydroLoading = new Promise(res => {
+          const sc = document.createElement("script");
+          sc.src = "assets/nord-hydro.js";
+          sc.onload = async () => {
+            try{
+              const bin = atob(NORD_HYDRO_B64);
+              const bytes = new Uint8Array(bin.length);
+              for(let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+              const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream("gzip"));
+              const buf = await new Response(stream).arrayBuffer();
+              nordHydroPolys = decodeNordHydro(buf);
+              res(true);
+            }catch(e){ res(false); }
+          };
+          sc.onerror = () => res(false);
+          document.head.appendChild(sc);
+        });
+        return nordHydroLoading;
+      }
+      function drawNordHydro(){
+        if(!map || !nordHydroLayer) return;
+        nordHydroLayer.clearLayers();
+        if(!nordHydroOn) return;
+        if(map.getZoom() < 9) return;
+        const b = map.getBounds().pad(0.15);
+        if(b.getNorth() < 48.5) return; // données du Nord seulement
+        if(!nordHydroPolys){ loadNordHydro().then(ok => { if(ok) drawNordHydro(); }); return; }
+        const s = b.getSouth(), w = b.getWest(), nn = b.getNorth(), e = b.getEast();
+        let shown = nordHydroPolys.filter(p => p.b[2] >= s && p.b[0] <= nn && p.b[3] >= w && p.b[1] <= e);
+        if(shown.length > 2000)
+          shown = shown.sort((p, q) => (q.b[2] - q.b[0]) * (q.b[3] - q.b[1]) - (p.b[2] - p.b[0]) * (p.b[3] - p.b[1])).slice(0, 2000);
+        shown.forEach(p => {
+          L.polygon(p.rings, { renderer: nordHydroRenderer, color: "#29b6f6", weight: 1.5, opacity: 0.9, fillColor: "#0288d1", fillOpacity: 0.16, interactive: false }).addTo(nordHydroLayer);
+        });
+      }
       function initMap(){
         if(typeof L === "undefined"){ $("#searchMsg").textContent = "La carte a besoin d'une connexion pour charger (tuiles satellite). La liste des plans d'eau reste disponible hors ligne."; renderSpotList(); $("#spotList").style.display = "block"; return; }
         if(!map){
@@ -5252,10 +5475,14 @@ const SALMON_RIVERS = new Set([73,74,75,79,140,2214,2232,2273,2276,2308,2311,232
           // tuiles z19 au lieu de demander des tuiles vides). Sans
           // maxNativeZoom, le zoom 19 demanderait des tuiles z20, qui
           // n'existent pas à Sherbrooke (tuile grise « Map data not yet
-          // available »). Limite honnête : dans le Grand Nord, l'imagerie
-          // réelle s'arrête à z17 (Mirage) — passé ce zoom, Esri n'a rien,
-          // la carte y devient grise, ce n'est pas un bogue de l'appli.
-          L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { attribution: "Imagerie : Esri, Maxar, Earthstar Geographics", maxZoom: 20, maxNativeZoom: 18, detectRetina: true }).addTo(map);
+          // available »). Dans le Grand Nord, l'imagerie réelle s'arrête
+          // à z17 : le repli anti-placeholder (makeFallbackTileLayer,
+          // 2026-12-20) agrandit alors la dernière tuile réelle au lieu
+          // d'afficher le message d'Esri, et le fond « Satellite Québec »
+          // (Imagerie_GQ) zoome encore plus loin — flou en région reculée,
+          // net dans les villages du Nord et le Sud.
+          imageryLayer = makeFallbackTileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { attribution: "Imagerie : Esri, Maxar, Earthstar Geographics", maxZoom: 20, maxNativeZoom: 18, detectRetina: true, fallbackKind: "imagery" }).addTo(map);
+          gqLayer = makeFallbackTileLayer(GQ_TILE_URL, { attribution: "Imagerie : © Gouvernement du Québec (MRNF)", maxZoom: 20, maxNativeZoom: 19, detectRetina: true, fallbackKind: "imagery" });
           // Noms de lieux et limites (toujours affichés) + routes (couche
           // de transport Esri, affichée par défaut, masquable par le bouton
           // « Routes »). La couche de référence précédente (Boundaries and
@@ -5263,8 +5490,8 @@ const SALMON_RIVERS = new Set([73,74,75,79,140,2214,2232,2273,2276,2308,2311,232
           // enlevait les noms et les limites sans toucher aux routes.
           // Les deux couches sont transparentes, sur le même hôte que
           // l'imagerie : leurs tuiles sont gardées hors ligne comme les autres.
-          placesLayer = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", { attribution: "Noms et limites : Esri", maxZoom: 20, maxNativeZoom: 18, detectRetina: true }).addTo(map);
-          roadsLayer = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}", { attribution: "Routes : Esri", maxZoom: 20, maxNativeZoom: 18, detectRetina: true }).addTo(map);
+          placesLayer = makeFallbackTileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}", { attribution: "Noms et limites : Esri", maxZoom: 20, maxNativeZoom: 18, detectRetina: true, fallbackKind: "reference" }).addTo(map);
+          roadsLayer = makeFallbackTileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Transportation/MapServer/tile/{z}/{y}/{x}", { attribution: "Routes : Esri", maxZoom: 20, maxNativeZoom: 18, detectRetina: true, fallbackKind: "reference" }).addTo(map);
           spotLayer = L.layerGroup().addTo(map);
           coinLayer = L.layerGroup().addTo(map);
           catchLayer = L.layerGroup().addTo(map);
@@ -5284,6 +5511,10 @@ const SALMON_RIVERS = new Set([73,74,75,79,140,2214,2232,2273,2276,2308,2311,232
           nordSpotLayer = L.layerGroup().addTo(map);
           bathyLayer = L.layerGroup().addTo(map);
           bathyPersoLayer = L.layerGroup().addTo(map);
+          if(!map.getPane("nordHydro")){ map.createPane("nordHydro"); map.getPane("nordHydro").style.zIndex = 350; }
+          nordHydroRenderer = L.canvas({ pane: "nordHydro", padding: 0.5 });
+          nordHydroLayer = L.layerGroup().addTo(map);
+          loadNordHydro().then(ok => { if(ok) drawNordHydro(); });
           if(typeof drawBathyPerso === "function") drawBathyPerso();
           drawLaunches();
           drawPourvoiries();
@@ -5296,8 +5527,8 @@ const SALMON_RIVERS = new Set([73,74,75,79,140,2214,2232,2273,2276,2308,2311,232
           // (HTML statique #mapTools, liste défilante), comme la légende.
           // Les boutons gardent leurs id : les bascules existantes
           // (toggleRivers, toggleWade, ...) continuent de les mettre à jour.
-          map.on("zoomend", () => { updateDotSize(); updateLaunchSize(); drawMarkers(); });
-          map.on("moveend", drawMarkers);
+          map.on("zoomend", () => { updateDotSize(); updateLaunchSize(); drawMarkers(); drawNordHydro(); });
+          map.on("moveend", () => { drawMarkers(); drawNordHydro(); });
           map.on("click", ev => {
             if(dlDrawMode || Date.now() - dlLastDrawEnd < 500) return; // tracé d'une zone hors ligne en cours (ou qui vient de finir)
             const { lat, lng } = ev.latlng;
@@ -6293,6 +6524,7 @@ ${c.river === "Rivière Rupert" ? `<div class="card alert-card"><h3>⚠ Sécurit
         if(key === "nord-halts") return nordOn && nordHaltsOn;
         if(key === "nord-fuel") return nordOn && nordFuelOn;
         if(key === "nord-spots") return nordOn && nordSpotsOn;
+        if(key === "nord-hydro") return typeof nordHydroOn !== "undefined" ? nordHydroOn : true;
         if(key === "bathy") return bathyOn;
         if(key === "bathy-perso") return typeof bathyPersoOn !== "undefined" ? bathyPersoOn : true;
         if(key.indexOf("launch-") === 0) return launchOn[key.slice(7)];
@@ -6303,7 +6535,7 @@ ${c.river === "Rivière Rupert" ? `<div class="card alert-card"><h3>⚠ Sécurit
         if(row) row.classList.toggle("off", !legendState(key));
       }
       function syncLegendRows(){
-        ["spots","launch-yes","launch-private","launch-customers","launch-destination","launch-na","coins","catches","position","pourv","rivers","rivers-rapids","rivers-falls","rivers-confs","rivers-bridges","nord","nord-bridges","nord-halts","nord-fuel","nord-spots","bathy","bathy-perso"].forEach(syncLegendRow);
+        ["spots","launch-yes","launch-private","launch-customers","launch-destination","launch-na","coins","catches","position","pourv","rivers","rivers-rapids","rivers-falls","rivers-confs","rivers-bridges","nord","nord-bridges","nord-halts","nord-fuel","nord-spots","nord-hydro","bathy","bathy-perso"].forEach(syncLegendRow);
       }
       // Applique tous les interrupteurs de couches à la carte.
       function applyLayerVisibility(){
@@ -6324,6 +6556,8 @@ ${c.river === "Rivière Rupert" ? `<div class="card alert-card"><h3>⚠ Sécurit
         set(nordFuelLayer, nordOn && nordFuelOn);
         set(nordSpotLayer, nordOn && nordSpotsOn);
         set(bathyLayer, bathyOn);
+        if(typeof nordHydroLayer !== "undefined") set(nordHydroLayer, nordHydroOn);
+        if(typeof nordHydroOn !== "undefined" && nordHydroOn && typeof drawNordHydro === "function") drawNordHydro();
         if(typeof bathyPersoLayer !== "undefined") set(bathyPersoLayer, bathyPersoOn);
         if(typeof bathyPersoOn !== "undefined" && bathyPersoOn && typeof drawBathyPerso === "function") drawBathyPerso();
         set(launchLayer, true);
@@ -6358,6 +6592,7 @@ ${c.river === "Rivière Rupert" ? `<div class="card alert-card"><h3>⚠ Sécurit
         else if(key === "nord-halts") nordHaltsOn = !nordHaltsOn;
         else if(key === "nord-fuel") nordFuelOn = !nordFuelOn;
         else if(key === "nord-spots") nordSpotsOn = !nordSpotsOn;
+        else if(key === "nord-hydro"){ if(typeof nordHydroOn !== "undefined") nordHydroOn = !nordHydroOn; }
         else if(key === "bathy") bathyOn = !bathyOn;
         else if(key === "bathy-perso"){ if(typeof bathyPersoOn !== "undefined") bathyPersoOn = !bathyPersoOn; }
         else if(key.indexOf("launch-") === 0){ launchOn[key.slice(7)] = !launchOn[key.slice(7)]; }
@@ -7898,7 +8133,7 @@ ${c.river === "Rivière Rupert" ? `<div class="card alert-card"><h3>⚠ Sécurit
       // desinscrit les service workers, puis recharge la page une seule
       // fois. Les donnees enregistrees (prises, leurres, reglages) ne
       // sont pas touchees.
-      var APP_VERSION = 27;
+      var APP_VERSION = 28;
       (function () {
         try {
           fetch("assets/version.json?t=" + Date.now(), { cache: "no-store" })

@@ -5,7 +5,7 @@
    se rafraîchissent toutes seules quand le réseau est disponible. */
 "use strict";
 
-var CACHE_VERSION = "peche-v27";
+var CACHE_VERSION = "peche-v28";
 var SHELL_CACHE = CACHE_VERSION + "-shell";
 var RUNTIME_CACHE = CACHE_VERSION + "-runtime";
 
@@ -56,6 +56,7 @@ var SHELL_FILES = [
   "bathy-v31.js",
   "species-info-v37.js",
   "routes-nord.js",
+  "nord-hydro.js",
   "contour.svg",
   "fonts/bitter.woff",
   "fonts/dmsans.woff",
@@ -63,7 +64,7 @@ var SHELL_FILES = [
 
 /* Fournisseurs de tuiles utilisés par la carte (satellite Esri + étiquettes Carto). */
 function isTileHost(host) {
-  return host === "server.arcgisonline.com" || /(^|\.)basemaps\.cartocdn\.com$/.test(host);
+  return host === "server.arcgisonline.com" || host === "servicesmatriciels.mern.gouv.qc.ca" || /(^|\.)basemaps\.cartocdn\.com$/.test(host);
 }
 
 /* Tuile transparente 1x1, affichée hors ligne pour une zone jamais visitée. */
